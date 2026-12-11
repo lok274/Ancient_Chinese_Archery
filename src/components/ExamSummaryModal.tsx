@@ -133,7 +133,7 @@ export const ExamSummaryModal: React.FC<ExamSummaryModalProps> = ({
               ? `本局 6 箭總計射出 ${totalScore} 環（晉級標準 ${currentRank.qualifyScore} 環），共命中 ${bullseyes} 支 X-10 環滿分箭，展現中國射箭隊沉著冷靜的大賽風範！`
               : `本局 6 箭總計 ${totalScore} 環，距離晉級標準 ${currentRank.qualifyScore} 環尚差 ${
                   currentRank.qualifyScore - totalScore
-                } 環。建議善用左上角逆風修正刻度與 [Space] 屏息穩準。`}
+                } 環。建議觀察左上角風向箭頭與準星輔助小點，稍微向逆風方向微調再放箭，一定會更準！`}
           </p>
         </div>
 
@@ -194,7 +194,7 @@ export const ExamSummaryModal: React.FC<ExamSummaryModalProps> = ({
               className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 text-xs font-bold text-sky-950 bg-sky-400 hover:bg-sky-300 rounded-lg shadow-md transition-colors cursor-pointer whitespace-nowrap"
             >
               <Users className="w-4 h-4" />
-              <span>邀請搭檔接力 〔OBJ-PEER〕</span>
+              <span>與同學接力分享</span>
             </button>
           )}
 

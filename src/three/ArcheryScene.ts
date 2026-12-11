@@ -1637,15 +1637,14 @@ export class ArcheryScene {
     );
     const launchDir = new THREE.Vector3(0, 0, -1).applyEuler(launchEuler).normalize();
 
-    // Add progressive release deviation when stamina is low (< 35%) or fatigued (> 3.8s)
-    // Holding Deep Breath (屏息凝神) suppresses release tremor by up to 78% unless completely exhausted
-    const staminaRemaining = Math.max(0, 1 - this.breathTime / 5.5);
-    if (staminaRemaining < 0.35 || this.breathTime > 3.8) {
-      const lowStaminaFactor = Math.max(0, (0.35 - staminaRemaining) / 0.35);
-      const fatigueFactor = this.breathTime > 3.8 ? Math.min(1.5, (this.breathTime - 3.8) * 0.6) : 0;
+    // 初中簡化版：放寬體力門檻（9.5s / 7.5s）並大幅減輕手抖隨機散射，讓準確瞄準獲得正向回饋
+    const staminaRemaining = Math.max(0, 1 - this.breathTime / 9.5);
+    if (staminaRemaining < 0.25 || this.breathTime > 7.5) {
+      const lowStaminaFactor = Math.max(0, (0.25 - staminaRemaining) / 0.25);
+      const fatigueFactor = this.breathTime > 7.5 ? Math.min(1.0, (this.breathTime - 7.5) * 0.35) : 0;
       const deepBreathSuppression =
         this.isDeepBreath && staminaRemaining > 0.05 ? 1 - this.deepBreathBlend * 0.78 : 1.0;
-      const totalShake = (lowStaminaFactor * 0.012 + fatigueFactor * 0.022) * deepBreathSuppression;
+      const totalShake = (lowStaminaFactor * 0.004 + fatigueFactor * 0.008) * deepBreathSuppression;
       launchDir.x += (Math.random() - 0.5) * totalShake;
       launchDir.y += (Math.random() - 0.5) * totalShake;
       launchDir.normalize();

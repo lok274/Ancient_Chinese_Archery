@@ -8,8 +8,8 @@
  *   - Once `gatePassed === true` (or when opening the optional `heritage-hk` quiz), it MUST NEVER reopen in the centre;
  *     re-reading and the Section 8.9 `史料標註` worksheet open in a right-side peripheral drawer so the 50%,50% sightline stays clear.
  * - Left column (60% width): `SourceReader` scroll container.
- * - Right column (40% width): `QuizQuestionCard` list, progress indicator (`已答對 X / Y`), `本關卡准入已解鎖` banner,
- *   and deliberate `進入射箭場` button.
+ * - Right column (40% width): `QuizQuestionCard` list, progress indicator (`已答對 X / Y`), `恭喜完成本關知識挑戰！` banner,
+ *   and deliberate `返回射箭場` button.
  */
 
 import React, { useState } from 'react';
@@ -135,7 +135,7 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
                     ? '8.5 香港射藝選修測驗 〔OBJ-HK〕'
                     : renderAsPeripheralDrawer
                     ? '側欄重溫與史料標註工作紙（不遮擋中央準星）'
-                    : '知識准入探究關卡 · 閱讀資料 → 完成MC測驗 → 通過准入'}
+                    : '本關知識小挑戰 · 邊看史料邊答題'}
                 </span>
                 <span
                   className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -147,10 +147,10 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
                   }`}
                 >
                   {isPassed
-                    ? '✓ 已通過准入'
+                    ? '✓ 已完成挑戰'
                     : gate.state === 'read'
-                    ? '資料已讀 · 待完成測驗'
-                    : '未通過准入（拉弓已鎖定）'}
+                    ? '自由作答中'
+                    : '自由作答中'}
                 </span>
               </div>
               <h2 className="text-sm sm:text-base font-bold text-white mt-0.5">
@@ -192,7 +192,7 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
               type="button"
               onClick={onClose}
               className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-              title={isPassed ? '關閉側欄返回射箭場' : '暫時關閉（進度已保存，拉弓仍保持鎖定）'}
+              title={isPassed ? '關閉側欄返回射箭場' : '關閉並返回射箭場'}
             >
               <X className="w-5 h-5" />
             </button>
@@ -320,7 +320,7 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
                       <p className="text-xs text-slate-200 leading-relaxed">
                         {isOptionalHeritageQuiz
                           ? '你已完成香港與內地同源射藝文化的選修探究測驗！徽章將顯示於完賽結算公報中。'
-                          : '你已完成本關卡全部史料研讀與閱讀理解測驗。點擊下方按鈕即可正式拿起反曲弓／傳統角弓開始實彈射擊！'}
+                          : '你已完成本關卡所有史料選擇題！點擊下方按鈕返回射箭場繼續體驗。'}
                       </p>
                       <button
                         type="button"

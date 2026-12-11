@@ -76,7 +76,7 @@ export default function App() {
   const [showRelayModal, setShowRelayModal] = useState<boolean>(false);
 
   // v2 Stage Gate Modal / Drawer State (`閱讀資料 -> 完成MC測驗 -> 通過准入`)
-  const [isStageGateOpen, setIsStageGateOpen] = useState<boolean>(true);
+  const [isStageGateOpen, setIsStageGateOpen] = useState<boolean>(false);
   const [activeGateStageId, setActiveGateStageId] = useState<string>(MARTIAL_RANKS[0].id);
   const [gateLockToastVisible, setGateLockToastVisible] = useState<boolean>(false);
 
@@ -316,9 +316,6 @@ export default function App() {
       setCurrentRank(rank);
       handleResetRound();
       setActiveGateStageId(rank.id);
-      if (!isGatePassed(rank.id)) {
-        setIsStageGateOpen(true);
-      }
     },
     [handleResetRound, isGatePassed]
   );
@@ -360,10 +357,6 @@ export default function App() {
   // Handle HUD on-screen action click
   const handleHUDAction = useCallback(() => {
     if (gameState === 'idle') {
-      if (!currentStageGatePassed) {
-        handleLockedDrawAttempt();
-        return;
-      }
       window.dispatchEvent(new CustomEvent('ui_trigger_draw'));
     } else if (gameState === 'drawing' || gameState === 'aiming') {
       window.dispatchEvent(new CustomEvent('ui_trigger_fire'));
@@ -437,7 +430,7 @@ export default function App() {
         mechanicsOverlayEnabled={inquiryState.mechanicsOverlayEnabled}
         materialGhostStage={activeMaterialGhostStage}
         onClickHKBoard={() => requestOpenModal({ type: 'hk_heritage' })}
-        gatePassed={currentStageGatePassed}
+        gatePassed={true}
         onLockedDrawAttempt={handleLockedDrawAttempt}
       />
 
@@ -527,8 +520,8 @@ export default function App() {
         onOpenMaterialLab={() => setIsMaterialLabOpen(true)}
       />
 
-      {/* 3c. v2 Material Evolution Lab Upward Collapsible Drawer (Bottom-Left Peripheral) */}
-      <MaterialEvolutionLab
+      {/* 3c. 進階材料演化實驗室（僅於開啟力學疊加層時顯示，保持預設畫面清爽） */}
+      {inquiryState.mechanicsOverlayEnabled && <MaterialEvolutionLab
         isOpen={isMaterialLabOpen}
         onToggleOpen={() => setIsMaterialLabOpen((prev) => !prev)}
         selectedStageId={inquiryState.selectedMaterialStageId}
@@ -539,7 +532,7 @@ export default function App() {
         currentRank={currentRank}
         windState={windState}
         disabled={gameState !== 'idle'}
-      />
+      />}
 
       {/* 4. Animated Bullseye Celebration Banner */}
       <BullseyeCalligraphyEffect
@@ -593,7 +586,7 @@ export default function App() {
           currentRank={currentRank}
           shotResults={shotResults}
           isHeritageBadgeEarned={isHeritageBadgeEarned}
-          isNextStageGatePassed={isNextStageGatePassed}
+          isNextStageGatePassed={true}
           onRetry={handleResetRound}
           onNextRank={handleNextRank}
           onOpenNextStageQuiz={(nextRank) => {

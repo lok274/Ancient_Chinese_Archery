@@ -199,12 +199,12 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
     const rank = currentRankRef.current;
     const rankFactor = Math.max(0, Math.min(1, (rank.targetDistance - 30) / 60));
 
-    // Strong transient surge in wind speed (+1.5 to +3.8 m/s)
-    const peakDeltaSpeed = 1.5 + rankFactor * 1.25 + Math.random() * 1.1;
+    // 初中簡化版：30m 入門關不觸發突發狂風，其餘關卡陣風幅度減半以利觀察修正
+    if (rank.targetDistance <= 30) return;
+    const peakDeltaSpeed = 0.5 + rankFactor * 0.75 + Math.random() * 0.45;
 
-    // Transient shift in wind direction angle (±0.34 to ±0.82 rad) requiring manual aim correction
     const shiftSign = Math.random() < 0.55 ? (baseWindRef.current.directionAngle >= 0 ? 1 : -1) : (baseWindRef.current.directionAngle >= 0 ? -1 : 1);
-    const peakDeltaAngle = shiftSign * (0.34 + Math.random() * 0.46);
+    const peakDeltaAngle = shiftSign * (0.14 + Math.random() * 0.22);
 
     const durationMs = isMidDraw
       ? 2800 + Math.random() * 900
@@ -410,9 +410,8 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
   useEffect(() => {
     archeryAudio.setBowDrawWeight(currentBow.drawWeightLbs);
     const optimal = BallisticsEngine.getOptimalThumbAngleDeg(currentBow, 1.0);
-    // Start each bow selection with a slight natural thumb-hook offset (-6° or +6°) so player can feel and tune it
-    const initialHookOffset = (Math.random() < 0.5 ? -1 : 1) * 6;
-    adjustThumbGripAngle(undefined, optimal + initialHookOffset, true);
+    // 初中簡化版：自動校準至最佳撒放角度，無需手動按 Q/E/R 調整
+    adjustThumbGripAngle(undefined, optimal, true);
   }, [currentBow, adjustThumbGripAngle]);
 
   // Sync external thumbAngleDeg prop with 3D scene
@@ -453,11 +452,9 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
     const onReadyNext = () => {
       if (sceneRef.current) {
         gustRef.current.triggeredMidDrawThisArrow = false;
-        // Introduce a subtle natural thumb-hook variation (-8° to +8° from optimal) when nocking the next arrow
+        // 初中簡化版：每箭自動保持最佳撒放角度
         const optimal = BallisticsEngine.getOptimalThumbAngleDeg(currentBowRef.current, 1.0);
-        const sign = Math.random() < 0.55 ? -1 : 1;
-        const naturalHookVariance = sign * (4 + Math.floor(Math.random() * 5) * 2);
-        adjustThumbGripAngle(undefined, optimal + naturalHookVariance, true);
+        adjustThumbGripAngle(undefined, optimal, true);
 
         sceneRef.current.readyNextArrow();
         isHoldingRef.current = false;
@@ -469,7 +466,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
       if (sceneRef.current) {
         establishBaselineWind(currentRankRef.current);
         const optimal = BallisticsEngine.getOptimalThumbAngleDeg(currentBowRef.current, 1.0);
-        adjustThumbGripAngle(undefined, optimal - 6, true);
+        adjustThumbGripAngle(undefined, optimal, true);
         sceneRef.current.readyNextArrow();
         sceneRef.current.clearEmbeddedArrows();
         isHoldingRef.current = false;
@@ -505,22 +502,20 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
     // Tension smoothly rises to 1.0 within 0.6 seconds of physical draw
     const tension = Math.min(1.0, rawElapsedSec / 0.6);
 
-    // If stamina is nearly exhausted (< 6%), Deep Breath automatically breaks (氣竭破息)
-    if (isDeepBreathRef.current && effectiveBreathSecRef.current >= 5.15) {
+    // 初中簡化版：延長瞄準體力時間（9.5秒）且不強制按 Space 屏息耗氣
+    if (isDeepBreathRef.current && effectiveBreathSecRef.current >= 9.0) {
       isDeepBreathRef.current = false;
       sceneRef.current.setDeepBreath(false);
       archeryAudio.playDeepBreathEngage(false);
     }
 
-    // Stamina drain rate: holding Spacebar for Deep Breath stabilizes aim sway by 86%
-    // at the cost of 2.2x faster stamina depletion
-    const bowDrainFactor = (currentBowRef.current.staminaDrainRate || 0.22) / 0.22;
-    const deepBreathDrainMultiplier = isDeepBreathRef.current ? 2.2 : 1.0;
+    const bowDrainFactor = (currentBowRef.current.staminaDrainRate || 0.14) / 0.14;
+    const deepBreathDrainMultiplier = isDeepBreathRef.current ? 1.15 : 1.0;
     effectiveBreathSecRef.current += dt * bowDrainFactor * deepBreathDrainMultiplier;
 
     const effectiveBreathSec = effectiveBreathSecRef.current;
-    const stamina = Math.max(0, 1 - effectiveBreathSec / 5.5);
-    const isFatigued = effectiveBreathSec > 3.8;
+    const stamina = Math.max(0, 1 - effectiveBreathSec / 9.5);
+    const isFatigued = effectiveBreathSec > 7.5;
 
     sceneRef.current.updateDrawTension(tension, effectiveBreathSec, isDeepBreathRef.current);
     onDrawStateChange(tension, stamina, isFatigued, effectiveBreathSec, isDeepBreathRef.current);
@@ -587,11 +582,14 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
     lastDrawTickTimeRef.current = now;
     effectiveBreathSecRef.current = 0;
 
-    // Stochastic Mid-Draw Wind Gust Check: high probability of triggering a sudden gust
-    // 0.45s to 1.15s into the draw, requiring the player to reactively adjust aim mid-draw
-    if (!gustRef.current.active && !gustRef.current.triggeredMidDrawThisArrow) {
+    // 初中簡化版：入門 30m 不出現拉弓突發陣風，中高關卡降低機率
+    if (
+      currentRankRef.current.targetDistance > 30 &&
+      !gustRef.current.active &&
+      !gustRef.current.triggeredMidDrawThisArrow
+    ) {
       const rankFactor = Math.max(0, Math.min(1, (currentRankRef.current.targetDistance - 30) / 60));
-      const gustChance = 0.65 + rankFactor * 0.22;
+      const gustChance = 0.25 + rankFactor * 0.2;
       if (Math.random() < gustChance) {
         if (gustRef.current.midDrawTimerId !== null) {
           window.clearTimeout(gustRef.current.midDrawTimerId);

@@ -142,7 +142,7 @@ export const SourceReader: React.FC<SourceReaderProps> = ({
               </span>
               <span className="text-[11px] text-slate-400 flex items-center gap-1">
                 <Clock className="w-3 h-3 text-sky-400" />
-                預計閱讀時間：約 {source.estimatedReadSeconds} 秒（需細讀滿 {requiredDwellSeconds} 秒並捲動至底）
+                建議閱讀時間：約 {source.estimatedReadSeconds} 秒（可直接於右側作答）
               </span>
             </div>
             <h3 className="text-xs sm:text-sm font-bold text-white mt-0.5">{source.title}</h3>
@@ -153,7 +153,7 @@ export const SourceReader: React.FC<SourceReaderProps> = ({
         {isReadOrPassed ? (
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-md bg-emerald-950/90 border border-emerald-400/70 text-emerald-300 text-xs font-bold shadow-sm">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-            <span>✓ 資料已閱讀（右側測驗已開啟）</span>
+            <span>✓ 可直接於右側作答</span>
           </div>
         ) : (
           <div className="flex items-center gap-2 text-[11px] font-mono bg-slate-950 px-2.5 py-1 rounded border border-slate-800 text-slate-300">

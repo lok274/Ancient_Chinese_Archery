@@ -11,7 +11,6 @@ import {
   Flame,
   Activity,
   Landmark,
-  Lock,
   CheckCircle2,
 } from 'lucide-react';
 
@@ -126,7 +125,7 @@ export const TopRitualBar: React.FC<TopRitualBarProps> = ({
               <span className="w-1.5 h-3.5 bg-red-600 rounded-xs" />
             </div>
             <span className="text-sm sm:text-base font-bold tracking-wider text-amber-200 whitespace-nowrap">
-              奧林匹克射箭錦標賽 · 中國射箭榮耀與歷史
+              中華傳統射箭 · 初中體驗版
             </span>
           </motion.div>
 
@@ -218,23 +217,23 @@ export const TopRitualBar: React.FC<TopRitualBarProps> = ({
                 className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold border transition-colors cursor-pointer whitespace-nowrap ${
                   gatePassed
                     ? 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-400/60 text-emerald-200'
-                    : 'bg-amber-500/25 hover:bg-amber-500/35 border-amber-400 text-amber-200 animate-pulse'
+                    : 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-400/70 text-amber-200'
                 }`}
                 title={
                   gatePassed
-                    ? '已通過本關卡知識准入（點擊於右側欄重溫史料或進行 8.9 史料標註）'
-                    : '未通過准入：點擊閱讀資料並完成選擇題以解鎖拉弓'
+                    ? '已完成本關知識挑戰（點擊可重溫史料）'
+                    : '本關知識小挑戰（選答 · 邊讀史料邊答題）'
                 }
               >
                 {gatePassed ? (
                   <>
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>已通過准入</span>
+                    <span>知識已通關</span>
                   </>
                 ) : (
                   <>
-                    <Lock className="w-3.5 h-3.5 text-amber-300" />
-                    <span>未通過准入</span>
+                    <BookOpen className="w-3.5 h-3.5 text-amber-300" />
+                    <span>知識挑戰</span>
                   </>
                 )}
               </button>
@@ -253,7 +252,7 @@ export const TopRitualBar: React.FC<TopRitualBarProps> = ({
                 title="切換 3D 弓臂應力熱圖與即時拉弓力曲線疊加層 〔OBJ-TECH〕"
               >
                 <Activity className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="hidden md:inline">力學疊加層</span>
+                <span className="hidden md:inline">進階力學</span>
               </button>
             )}
 
@@ -284,7 +283,7 @@ export const TopRitualBar: React.FC<TopRitualBarProps> = ({
               className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-amber-950 bg-amber-400 hover:bg-amber-300 rounded shadow-sm transition-colors whitespace-nowrap cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5 text-red-800" />
-              <span className="hidden sm:inline">中國隊成就與歷史</span>
+              <span className="hidden sm:inline">射藝史館</span>
               <span className="sm:hidden">史館</span>
             </button>
           </motion.div>

@@ -1,5 +1,5 @@
 /**
- * Archery Types & Constants
+ * Archery Types & Constants (初中簡化版)
  * Modern Olympic Games Archery Competition & Chinese Archery Heritage
  * (現代奧林匹克運動會射箭比賽 · 中國國家射箭隊榮耀與中華千年射藝傳承)
  */
@@ -7,7 +7,7 @@
 export type GameState =
   | 'idle'       // Ready to draw
   | 'drawing'    // Pulling the bowstring
-  | 'aiming'     // Full draw, managing breath stamina & clicker expansion
+  | 'aiming'     // Full draw, aiming at target
   | 'released'   // Arrow just released
   | 'flight'     // Arrow in aerodynamic flight
   | 'impact'     // Arrow struck target or turf
@@ -17,15 +17,15 @@ export type CameraViewMode = 'first_person' | 'flight_chase' | 'target_view';
 
 export interface MartialRank {
   id: string;
-  title: string;          // Olympic Competition Round (e.g. 奧運資格排名賽, 1/4淘汰賽, 半決賽, 金牌決賽)
-  subtitle: string;       // World Archery / Olympic match format
-  frontierPass: string;   // Iconic Olympic Archery Venue (e.g. 北京奧林匹克公園射箭場)
+  title: string;          // Stage title
+  subtitle: string;       // Match format
+  frontierPass: string;   // Iconic Olympic Archery Venue
   frontierRegion: string; // Olympic Host & Team China Milestone Context
   description: string;
-  targetDistance: number; // in meters (30m warm-up, 50m, 70m Olympic standard)
+  targetDistance: number; // in meters
   windRange: [number, number]; // min and max wind speed in m/s
   qualifyScore: number;   // Score needed out of 60 (6-arrow end) to advance
-  targetRadius: number;   // Target face radius in meters (Olympic 122cm face = 0.61m radius)
+  targetRadius: number;   // Target face radius in meters
 }
 
 export interface HistoricalNote {
@@ -75,7 +75,7 @@ export interface ShotResult {
 }
 
 export interface ThumbGripState {
-  /** Player-controlled release clearance angle in degrees (-25° to +45°) */
+  /** Release clearance angle in degrees (-25° to +45°) */
   thumbAngleDeg: number;
   /** Ideal release clearance angle in degrees for the active bow & draw tension */
   optimalAngleDeg: number;
@@ -85,7 +85,7 @@ export interface ThumbGripState {
   clearanceDriftXCm: number;
   /** Vertical pitch deflection at target plane in cm */
   clearanceDriftYCm: number;
-  /** Release technique diagnosis (Olympic Clicker / Traditional Thumb-Ring) */
+  /** Release technique diagnosis */
   techniqueLabel: string;
   /** True when |angleErrorDeg| <= 3.5° (clean arrow pass clearance) */
   isCrispRelease: boolean;
@@ -104,97 +104,102 @@ export interface WindState {
   nextGustCountdownSec?: number;
 }
 
+/**
+ * 初中生友善難度階梯：
+ * 第 1 關幾乎靜風、靶面較大，讓學生快速上手並建立成就感；
+ * 第 2–4 關循序漸進增加距離與側風挑戰。
+ */
 export const MARTIAL_RANKS: MartialRank[] = [
   {
     id: 'rank_wusheng',
-    title: '奧運資格賽 · 排名輪',
-    subtitle: 'World Archery 資格排位賽 · 30米校準輪 (6箭制)',
+    title: '第 1 關 · 30米入門賽',
+    subtitle: '靜風熱身 · 熟習開弓與瞄準 (6箭制)',
     frontierPass: '北京奧林匹克公園射箭場',
     frontierRegion: '2008 北京奧運會 · 張娟娟奪得中國射箭奧運歷史首金福地',
     description:
-      '重返 2008 北京奧運主賽場進行資格排名輪。風勢平穩，考驗現代反曲弓 T 字靠位、光學準星校準與穩定撒放基本功。',
+      '重返 2008 北京奧運主賽場！風勢平緩、靶面較大，按住滑鼠瞄準靶心、放開即可射出，輕鬆掌握基本射箭手感。',
     targetDistance: 30,
-    windRange: [0.5, 2.0],
-    qualifyScore: 42, // 6 arrows average 7.0+
-    targetRadius: 0.65,
+    windRange: [0.0, 0.7],
+    qualifyScore: 32, // 平均每箭約 5.3 環即可過關
+    targetRadius: 0.72,
   },
   {
     id: 'rank_xiucai',
-    title: '奧運淘汰賽 · 八強戰',
-    subtitle: '奧運積分淘汰賽制 · 50米抗風對決',
+    title: '第 2 關 · 50米微風賽',
+    subtitle: '奧運八強戰 · 輕微側風體驗 (6箭制)',
     frontierPass: '東京夢之島公園射箭場',
     frontierRegion: '2020 東京奧運會 · 東京灣濱海側風考驗區',
     description:
-      '進入奧運 1/4 決賽階段，賽場鄰近海灣，側風與陣風交替出現。須精確計算風偏修正量並在體力黃金期果斷過響片放箭。',
+      '進入 50 米八強賽場，開始出現輕微海風。觀察左上角風向箭頭與準星輔助點，稍微向逆風方向微調瞄準即可命中紅心！',
     targetDistance: 50,
-    windRange: [1.5, 3.6],
-    qualifyScore: 46, // average 7.7+
-    targetRadius: 0.61,
+    windRange: [0.8, 2.0],
+    qualifyScore: 36, // 平均每箭 6.0 環
+    targetRadius: 0.66,
   },
   {
     id: 'rank_juren',
-    title: '奧運半決賽 · 團體衝金戰',
-    subtitle: '國際標準 70米反曲弓 · 高壓團體決戰',
+    title: '第 3 關 · 60米團體賽',
+    subtitle: '奧運半決賽 · 側風穩定瞄準 (6箭制)',
     frontierPass: '巴黎榮軍院射箭場',
     frontierRegion: '2024 巴黎奧運會 · 中國女團（李佳蔓/楊曉蕾/安琦軒）奪銀賽場',
     description:
-      '踏上國際標準 70 米奧運射道！塞納河畔陣風多變，重現 2024 巴黎奧運中國女團頂住全場壓力、連續射出 10 環晉級決賽之經典戰役。',
-    targetDistance: 70,
-    windRange: [2.2, 5.0],
-    qualifyScore: 50, // average 8.3+
-    targetRadius: 0.61,
+      '重現 2024 巴黎奧運中國女團激戰舞台！距離拉遠至 60 米且側風增強，配合準星輔助點耐心穩住再放箭。',
+    targetDistance: 60,
+    windRange: [1.4, 3.0],
+    qualifyScore: 40, // 平均每箭約 6.7 環
+    targetRadius: 0.64,
   },
   {
     id: 'rank_zhuangyuan',
-    title: '奧運金牌決賽 · 巔峰對決',
-    subtitle: '奧林匹克最高殿堂 · 70米強風金牌決戰',
+    title: '第 4 關 · 70米金牌戰',
+    subtitle: '奧運標準距離 · 巔峰金牌決戰 (6箭制)',
     frontierPass: '洛杉磯奧運決賽主場館',
     frontierRegion: '1984 李玲娟首奪奧運銀牌 — 2028 奧運衝金巔峰傳承',
     description:
-      '奧運金牌決賽最後一輪（6箭定勝負）！70 米標準距離配強勁陣風，重溫張娟娟連克強敵奪金之傳奇心態，瞄準 X-10 環奪取奧運金牌！',
+      '挑戰奧運會正式 70 米標準距離！運用前幾關學會的順風逆風技巧，向 X-10 環金牌目標發起衝刺！',
     targetDistance: 70,
-    windRange: [3.2, 6.8],
-    qualifyScore: 54, // average 9.0+
-    targetRadius: 0.55,
+    windRange: [1.8, 4.0],
+    qualifyScore: 44, // 平均每箭約 7.3 環
+    targetRadius: 0.61,
   },
 ];
 
 export const BOW_PRESETS: BowConfig[] = [
   {
     id: 'ming_horn_45',
-    name: '國家隊青訓標準反曲弓 (40磅)',
+    name: '青訓入門反曲弓 (輕量穩準)',
     dynasty: '現代奧運 ILF 鋁鎂合金弓把',
     drawWeightLbs: 40,
     drawLengthInches: 28,
-    initialVelocity: 58, // ~208 km/h
+    initialVelocity: 60,
     arrowMassGrams: 24,
-    staminaDrainRate: 0.21,
+    staminaDrainRate: 0.11,
     description:
-      '採用 CNC 航空鋁合金弓把、玻璃纖維複合弓片與長短平衡桿系統，拉感順滑穩定，適合熟悉奧運三指靠位與響片節奏。',
+      '手感輕巧穩定、體力消耗最慢，最適合初中同學輕鬆練習瞄準與放箭節奏。',
   },
   {
     id: 'qing_horn_65',
-    name: '中國隊奧運奪金主力反曲弓 (48磅)',
+    name: '國家隊主力反曲弓 (均衡抗風)',
     dynasty: '奧運國家隊主力競技配置',
     drawWeightLbs: 48,
     drawLengthInches: 29.5,
-    initialVelocity: 68, // ~245 km/h
+    initialVelocity: 68,
     arrowMassGrams: 22,
-    staminaDrainRate: 0.30,
+    staminaDrainRate: 0.14,
     description:
-      '張娟娟、李佳蔓等奧運國手同級高模量碳纖維泡沫芯弓片，搭配鎢鋼頭 X10 碳鋁箭，初速極高、70米抗風偏性能卓越。',
+      '張娟娟、李佳蔓等奧運國手同級碳纖維弓片，箭速較快、在側風中較不容易偏斜。',
   },
   {
     id: 'iron_wood_85',
-    name: '奧運旗艦重磅反曲弓 · 華夏禮射紀念版 (54磅)',
+    name: '奧運旗艦反曲弓 (高速破風)',
     dynasty: '現代碳纖科技 × 考工六材美學',
     drawWeightLbs: 54,
     drawLengthInches: 30.5,
-    initialVelocity: 75, // ~270 km/h
+    initialVelocity: 75,
     arrowMassGrams: 23,
-    staminaDrainRate: 0.42,
+    staminaDrainRate: 0.18,
     description:
-      '專為 70 米強風決賽打造的 54 磅男子奧運頂級反曲弓，塗裝融入中國紅與傳統角弓紋飾，箭速凌厲，對核心與背肌耐力要求極高。',
+      '專為 70 米遠距離決賽設計的高初速旗艦弓，融入中國紅與傳統角弓紋飾，抗風力最強。',
   },
 ];
 
@@ -228,27 +233,27 @@ export const TIME_OF_DAY_PHASES: TimeOfDayPhase[] = [
     shichen: '正午場',
     name: '晴空標準賽場',
     progress: 0.4,
-    visibilityNote: '陽光充沛，70米射道視野最為清晰，氣流開始微幅湧動',
+    visibilityNote: '陽光充沛，射道視野最為清晰，氣流開始微幅湧動',
   },
   {
     id: 'high_sun',
     shichen: '午後場',
     name: '八強對決時段',
     progress: 0.6,
-    visibilityNote: '午後日照強烈，賽場草坪熱對流引發周期性側風變化',
+    visibilityNote: '午後日照強烈，賽場草坪熱對流引發輕微側風變化',
   },
   {
     id: 'golden_hour',
     shichen: '傍晚場',
     name: '半決賽金暉',
     progress: 0.8,
-    visibilityNote: '夕陽斜照奧運看台，金色逆光考驗射手對準星光斑的專注度',
+    visibilityNote: '夕陽斜照奧運看台，金色光線增添決賽氛圍',
   },
   {
     id: 'frontier_sunset',
     shichen: '決賽夜場',
     name: '金牌戰聚光燈',
     progress: 1.0,
-    visibilityNote: '暮色降臨，決賽射道聚光燈點亮 70 米靶面，萬眾矚目決戰金牌',
+    visibilityNote: '暮色降臨，決賽射道聚光燈點亮靶面，決戰金牌時刻',
   },
 ];

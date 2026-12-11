@@ -1,13 +1,7 @@
 /**
- * Per-Stage Gate Progress Hook (知識准入三態狀態機)
- * Educational Objectives: OBJ-TECH, OBJ-IDENTITY, OBJ-PEER, OBJ-HK
- *
- * Implements Section 8.1 Gate Model:
- * - States: 'unread' -> 'read' -> 'passed'
- * - `unread -> read`: requires `sourceScrollPct >= 0.95` AND `sourceDwellMs >= 20000` (20s minimum). Both conditions required.
- * - `read -> passed`: requires every question in the stage's set answered correctly at least once.
- * - `passed` is sticky and persisted in `localStorage` under key `archery.gate.v2`.
- * - Degrades gracefully in private mode (in-memory state + visible warning).
+ * Per-Stage Knowledge Challenge Progress Hook (初中簡化版 · 無強制20秒等待)
+ * - 打開知識挑戰即可直接邊看史料邊作答（不再強制等 20 秒或鎖定拉弓）
+ * - 答對本關全部題目後標記為 'passed'，可獲得該關知識徽章
  */
 
 import { useState, useCallback, useEffect } from 'react';
@@ -26,15 +20,14 @@ export interface StageGate {
 }
 
 const GATE_STORAGE_KEY = 'archery.gate.v2';
-export const REQUIRED_SCROLL_PCT = 0.95;
-export const REQUIRED_DWELL_MS = 20000; // 20 seconds
+export const REQUIRED_SCROLL_PCT = 0;
+export const REQUIRED_DWELL_MS = 0; // 初中簡化版：取消強制 20 秒等待
 
 function createDefaultGate(stageId: string): StageGate {
-  // Optional pseudo-stage heritage-hk is short (20s) and can unlock quiz immediately upon reading or short scroll
   return {
     stageId,
-    state: 'unread',
-    sourceScrollPct: 0,
+    state: 'read', // 預設即可直接作答，邊閱讀邊答題
+    sourceScrollPct: 1,
     sourceDwellMs: 0,
     attempts: {},
     solvedQuestionIds: [],
@@ -67,12 +60,11 @@ function loadInitialGates(): { gates: Record<string, StageGate>; storageWarning:
       if (saved && typeof saved === 'object') {
         merged[stageId] = {
           stageId,
-          state:
-            saved.state === 'passed' || saved.state === 'read' ? saved.state : 'unread',
+          state: saved.state === 'passed' ? 'passed' : 'read',
           sourceScrollPct:
             typeof saved.sourceScrollPct === 'number'
               ? Math.max(0, Math.min(1, saved.sourceScrollPct))
-              : 0,
+              : 1,
           sourceDwellMs:
             typeof saved.sourceDwellMs === 'number' ? Math.max(0, saved.sourceDwellMs) : 0,
           attempts:
@@ -111,16 +103,11 @@ export function useGateProgress() {
 
   const isGatePassed = useCallback(
     (stageId: string): boolean => {
-      return (gates[stageId]?.state ?? 'unread') === 'passed';
+      return (gates[stageId]?.state ?? 'read') === 'passed';
     },
     [gates]
   );
 
-  /**
-   * Updates scroll percentage (0..1) and accumulated dwell time (ms) for a stage.
-   * Transitions `unread -> read` ONLY when BOTH `sourceScrollPct >= 0.95` AND `sourceDwellMs >= 20000`.
-   * (For the optional `heritage-hk` 2-question bonus quiz, reading is shorter: scroll >= 0.95 and dwell >= 5000ms).
-   */
   const updateReadingProgress = useCallback(
     (stageId: string, newScrollPct?: number, deltaDwellMs?: number) => {
       setStore((prev) => {
@@ -134,30 +121,15 @@ export function useGateProgress() {
             ? current.sourceDwellMs + Math.max(0, deltaDwellMs)
             : current.sourceDwellMs;
 
-        const minDwell = stageId === 'heritage-hk' ? 5000 : REQUIRED_DWELL_MS;
-        const meetsReadCriteria =
-          nextScrollPct >= REQUIRED_SCROLL_PCT && nextDwellMs >= minDwell;
-
         const quizSource = STAGE_QUIZ_BANK[stageId];
         const allQuestionIds = quizSource ? quizSource.questions.map((q) => q.id) : [];
         const allSolved =
           allQuestionIds.length > 0 &&
           allQuestionIds.every((id) => current.solvedQuestionIds.includes(id));
 
-        let nextState: GateState = current.state;
-        let nextPassedAt = current.passedAt;
-
-        if (current.state === 'unread' && meetsReadCriteria) {
-          nextState = allSolved ? 'passed' : 'read';
-          if (nextState === 'passed' && !nextPassedAt) {
-            nextPassedAt = Date.now();
-          }
-        } else if (current.state === 'read' && allSolved) {
-          nextState = 'passed';
-          if (!nextPassedAt) {
-            nextPassedAt = Date.now();
-          }
-        }
+        const nextState: GateState = allSolved ? 'passed' : 'read';
+        const nextPassedAt =
+          nextState === 'passed' && !current.passedAt ? Date.now() : current.passedAt;
 
         if (
           nextScrollPct === current.sourceScrollPct &&
@@ -185,11 +157,6 @@ export function useGateProgress() {
     []
   );
 
-  /**
-   * Records an answer attempt for a question in `stageId`.
-   * Increments `attempts[questionId]`. If `isCorrect` is true, adds `questionId` to `solvedQuestionIds`.
-   * When state is `'read'` (or already `'passed'`) and all questions in the stage are solved, transitions to `'passed'`.
-   */
   const recordQuestionAttempt = useCallback(
     (stageId: string, questionId: string, isCorrect: boolean) => {
       setStore((prev) => {
@@ -211,15 +178,9 @@ export function useGateProgress() {
           allQuestionIds.length > 0 &&
           allQuestionIds.every((id) => nextSolved.includes(id));
 
-        let nextState: GateState = current.state;
-        let nextPassedAt = current.passedAt;
-
-        if (current.state === 'read' && allSolved) {
-          nextState = 'passed';
-          if (!nextPassedAt) {
-            nextPassedAt = Date.now();
-          }
-        }
+        const nextState: GateState = allSolved ? 'passed' : 'read';
+        const nextPassedAt =
+          nextState === 'passed' && !current.passedAt ? Date.now() : current.passedAt;
 
         return {
           ...prev,
@@ -239,9 +200,6 @@ export function useGateProgress() {
     []
   );
 
-  /**
-   * Resets a specific stage's gate back to `unread` (triggered via BottomControlDock `重設本關卡` with confirm click).
-   */
   const resetStageGate = useCallback((stageId: string) => {
     setStore((prev) => ({
       ...prev,
@@ -252,34 +210,29 @@ export function useGateProgress() {
     }));
   }, []);
 
-  /**
-   * Section 8.7 Integrity Rule:
-   * Re-verifies `questionsSolved` from a peer's `gateCertificate` against the local question bank
-   * and marks only those specific verified question IDs as solved — NEVER auto-passing a stage
-   * that the local student has not read (`state === 'unread'` remains `'unread'`).
-   */
   const mergePartnerSolvedQuestions = useCallback(
-    (stageId: string, partnerQuestionIds: string[]) => {
+    (stageId: string, partnerSolvedIds: string[]) => {
       const quizSource = STAGE_QUIZ_BANK[stageId];
-      if (!quizSource || !Array.isArray(partnerQuestionIds)) return;
+      if (!quizSource || !Array.isArray(partnerSolvedIds)) return;
 
-      const validLocalIds = new Set(quizSource.questions.map((q) => q.id));
-      const verifiedIds = partnerQuestionIds.filter((id) => validLocalIds.has(id));
-      if (verifiedIds.length === 0) return;
+      const validSet = new Set(quizSource.questions.map((q) => q.id));
+      const verified = partnerSolvedIds.filter((id) => validSet.has(id));
+      if (verified.length === 0) return;
 
       setStore((prev) => {
         const current = prev.gates[stageId] || createDefaultGate(stageId);
-        const mergedSolved = Array.from(
-          new Set([...current.solvedQuestionIds, ...verifiedIds])
-        );
-        // Never transition unread -> passed from a certificate alone; student must still read!
+        const mergedSolved = Array.from(new Set([...current.solvedQuestionIds, ...verified]));
+        const allSolved = quizSource.questions.every((q) => mergedSolved.includes(q.id));
+
         return {
           ...prev,
           gates: {
             ...prev.gates,
             [stageId]: {
               ...current,
+              state: allSolved ? 'passed' : 'read',
               solvedQuestionIds: mergedSolved,
+              passedAt: allSolved && !current.passedAt ? Date.now() : current.passedAt,
             },
           },
         };
