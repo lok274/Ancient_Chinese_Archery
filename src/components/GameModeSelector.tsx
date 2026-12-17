@@ -36,7 +36,7 @@ export function GameModeSelector({ currentMode, onSelect, onClose }: GameModeSel
       }}
     >
       <div className="w-full max-w-3xl m-auto py-2 sm:py-5">
-        <p className="text-sm text-amber-300 mb-2">中華傳統射箭 · 初中體驗版</p>
+        <p className="text-sm text-amber-300 mb-2">中華傳統射箭</p>
         <h1 id="game-mode-title" className="text-2xl sm:text-3xl font-bold">選擇遊玩模式</h1>
         <p className="mt-2 sm:mt-3 text-sm text-slate-300 leading-relaxed">先學習再挑戰，或直接練習射箭。每輪六箭，完成後才可切換模式。</p>
         <div className="grid sm:grid-cols-2 gap-3 sm:gap-4 mt-4 sm:mt-6">
