@@ -130,7 +130,7 @@ export const SourceReader: React.FC<SourceReaderProps> = ({
   }, [highlightedBlockIndices]);
 
   return (
-    <div className="flex flex-col h-full bg-slate-950/90 border-b md:border-b-0 md:border-r border-slate-800 overflow-hidden">
+    <div className="flex flex-col min-h-0 h-full bg-slate-950/90 border-r border-slate-800 overflow-hidden">
       {/* Reader Header Bar */}
       <div className="px-4 py-3 bg-slate-900/95 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2">
@@ -164,7 +164,7 @@ export const SourceReader: React.FC<SourceReaderProps> = ({
       {/* Scrollable Reading Blocks Container */}
       <div
         ref={scrollContainerRef}
-        className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-base leading-relaxed select-text"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 sm:p-5 space-y-4 text-sm sm:text-base leading-relaxed select-text"
       >
         {source.blocks.map((block, idx) => {
           const isHighlighted = highlightedBlockIndices.includes(idx);
@@ -175,7 +175,7 @@ export const SourceReader: React.FC<SourceReaderProps> = ({
               ref={(el) => {
                 blockRefs.current[idx] = el;
               }}
-              className={`rounded-lg p-3.5 transition-all duration-300 border ${
+              className={`rounded-lg p-2 sm:p-3.5 transition-all duration-300 border ${
                 isHighlighted
                   ? 'bg-amber-950/60 border-amber-400 ring-2 ring-amber-400/50 shadow-lg'
                   : 'bg-slate-900/75 border-slate-800/90'

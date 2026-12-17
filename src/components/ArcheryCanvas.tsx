@@ -37,6 +37,7 @@ interface ArcheryCanvasProps {
   materialGhostStage?: MaterialStage | null;
   onClickHKBoard?: () => void;
   gatePassed?: boolean;
+  keyboardEnabled?: boolean;
   onLockedDrawAttempt?: () => void;
 }
 
@@ -76,6 +77,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
   materialGhostStage = null,
   onClickHKBoard,
   gatePassed = true,
+  keyboardEnabled = true,
   onLockedDrawAttempt,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -780,6 +782,8 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
   // - R: Snap thumb-ring to optimal crisp release angle (正法決角)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!keyboardEnabled) return;
+      if (e.target instanceof HTMLElement && e.target.closest('button, input, textarea, select, [contenteditable="true"]')) return;
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault();
         setDeepBreathActive(true);
@@ -808,7 +812,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [setDeepBreathActive, adjustThumbGripAngle]);
+  }, [keyboardEnabled, setDeepBreathActive, adjustThumbGripAngle]);
 
   return (
     <div

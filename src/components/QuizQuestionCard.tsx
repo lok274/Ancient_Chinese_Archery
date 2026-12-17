@@ -54,7 +54,7 @@ export const QuizQuestionCard: React.FC<QuizQuestionCardProps> = ({
 
   return (
     <div
-      className={`p-3.5 rounded-xl border transition-all space-y-2.5 ${
+      className={`p-2 sm:p-3.5 rounded-xl border transition-all space-y-2.5 ${
         isSolved
           ? 'bg-emerald-950/25 border-emerald-500/60'
           : disabled
@@ -84,7 +84,7 @@ export const QuizQuestionCard: React.FC<QuizQuestionCardProps> = ({
       </div>
 
       {/* Question Stem */}
-      <div className="text-base font-bold text-white leading-relaxed">
+      <div className="text-sm sm:text-base font-bold text-white leading-relaxed">
         {question.stem}
       </div>
 
@@ -102,7 +102,7 @@ export const QuizQuestionCard: React.FC<QuizQuestionCardProps> = ({
               type="button"
               disabled={disabled || isSolved || isChosenWrong}
               onClick={() => handleOptionClick(optIdx)}
-              className={`w-full min-h-11 text-left p-3 rounded-lg border text-sm transition-all flex items-start gap-2 ${
+              className={`w-full min-h-11 text-left p-2 sm:p-3 rounded-lg border text-xs sm:text-sm transition-all flex items-start gap-2 ${
                 isChosenCorrect
                   ? 'bg-emerald-500/25 border-emerald-400 text-emerald-100 font-bold cursor-default'
                   : isChosenWrong

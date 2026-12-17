@@ -1,16 +1,4 @@
-/**
- * Stage Gate Modal & Peripheral Review Drawer (知識准入探究測驗與史料標註視窗)
- * Educational Objectives: OBJ-TECH, OBJ-IDENTITY, OBJ-PEER, OBJ-HK
- *
- * Implements Section 5, 8.1, 8.2, 8.3 & 8.9:
- * - Spatial Rule (Section 5):
- *   - While `gatePassed === false` (and not the optional `heritage-hk` quiz), renders as a centred modal (`閱讀資料 -> 完成MC測驗 -> 通過准入`).
- *   - Once `gatePassed === true` (or when opening the optional `heritage-hk` quiz), it MUST NEVER reopen in the centre;
- *     re-reading and the Section 8.9 `史料標註` worksheet open in a right-side peripheral drawer so the 50%,50% sightline stays clear.
- * - Left column (60% width): `SourceReader` scroll container.
- * - Right column (40% width): `QuizQuestionCard` list, progress indicator (`已答對 X / Y`), `恭喜完成本關知識挑戰！` banner,
- *   and deliberate `返回射箭場` button.
- */
+/** Full-screen knowledge challenge with independently scrolling reading and question columns. */
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -97,9 +85,6 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
   const isPassed = gate.state === 'passed';
   const isOptionalHeritageQuiz = stageId === 'heritage-hk';
 
-  // Keep the completion message in place. Reopening a completed challenge uses the review drawer.
-  const renderAsPeripheralDrawer = openedAsReview || isOptionalHeritageQuiz;
-
   const aiPromptTemplate = `請根據以下可查證史料，為「${stageTitle}」撰寫一段 100 字以內的客觀射藝解說：\n1. 引用《考工記》或奧運官方紀錄中的具體事實；\n2. 說明內地與香港射藝文化或科研發展的關聯；\n3. 嚴禁誇大或虛構數據。`;
 
   const handleCopyPrompt = () => {
@@ -110,21 +95,13 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
 
   return (
     <div
-      className={
-        renderAsPeripheralDrawer
-          ? 'fixed inset-y-0 right-0 z-50 w-full max-w-2xl bg-slate-950/95 border-l-2 border-amber-500/70 shadow-2xl flex flex-col text-slate-100 animate-in slide-in-from-right duration-200'
-          : 'fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in duration-200'
-      }
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="stage-quiz-title"
+      className="fixed inset-0 z-50 h-dvh w-full bg-slate-950 text-slate-100 flex flex-col overflow-hidden"
     >
-      <div
-        className={
-          renderAsPeripheralDrawer
-            ? 'flex flex-col w-full h-full overflow-hidden'
-            : 'w-full max-w-6xl h-[88vh] bg-slate-900 border-2 border-amber-500/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-100'
-        }
-      >
-        {/* Top Modal / Drawer Header */}
-        <div className="px-4 py-3 bg-gradient-to-r from-red-950/80 via-slate-950 to-slate-950 border-b border-slate-800 flex items-start justify-between gap-2 shrink-0">
+      <div className="flex flex-col w-full h-full min-h-0 overflow-hidden">
+        <div className="px-3 sm:px-4 py-3 bg-gradient-to-r from-red-950/80 via-slate-950 to-slate-950 border-b border-slate-800 flex flex-wrap items-start justify-between gap-2 shrink-0">
           <div className="flex flex-1 min-w-0 items-center gap-2.5">
             <div
               className={`hidden sm:block p-2 rounded-lg border ${
@@ -140,7 +117,7 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
                 <span className="text-[10px] font-mono text-amber-400 font-bold tracking-wider">
                   {isOptionalHeritageQuiz
                     ? '香港射藝小挑戰'
-                    : renderAsPeripheralDrawer
+                    : openedAsReview
                     ? '重溫小挑戰'
                     : '知識小挑戰 · 每關兩題'}
                 </span>
@@ -160,19 +137,19 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
                     : '自由作答中'}
                 </span>
               </div>
-              <h2 className="text-sm sm:text-base font-bold text-white mt-0.5">
+              <h2 id="stage-quiz-title" className="text-sm sm:text-base font-bold text-white mt-0.5">
                 {stageTitle} — {source.title}
               </h2>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="contents">
             {openedAsReview && !isOptionalHeritageQuiz && (
-              <div className="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-800 text-xs">
+              <div className="order-3 sm:order-2 flex w-full sm:w-auto items-center bg-slate-900 p-0.5 rounded-lg border border-slate-800 text-xs">
                 <button
                   type="button"
                   onClick={() => setActiveRightMode('quiz')}
-                  className={`px-2.5 py-1 rounded-md font-bold cursor-pointer transition-colors ${
+                  className={`min-h-11 px-2.5 py-1 rounded-md font-bold cursor-pointer transition-colors ${
                     activeRightMode === 'quiz'
                       ? 'bg-amber-400 text-slate-950'
                       : 'text-slate-300 hover:text-white'
@@ -183,7 +160,7 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveRightMode('annotation')}
-                  className={`px-2.5 py-1 rounded-md font-bold cursor-pointer transition-colors flex items-center gap-1 ${
+                  className={`min-h-11 px-2.5 py-1 rounded-md font-bold cursor-pointer transition-colors flex items-center gap-1 ${
                     activeRightMode === 'annotation'
                       ? 'bg-amber-400 text-slate-950'
                       : 'text-slate-300 hover:text-white'
@@ -198,8 +175,8 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-              title={renderAsPeripheralDrawer ? '關閉側欄返回射箭場' : '關閉並返回射箭場'}
+              className="order-2 sm:order-3 min-h-11 min-w-11 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              title="關閉並返回射箭場"
             >
               <X className="w-5 h-5" />
             </button>
@@ -224,19 +201,11 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
           </div>
         )}
 
-        {/* Main Body Split: Left 60% SourceReader, Right 40% Quiz / Annotation (stacks on <768px or when in narrow drawer) */}
-        <div
-          className={`flex-1 flex overflow-hidden ${
-            renderAsPeripheralDrawer ? 'flex-col' : 'flex-col md:flex-row'
-          }`}
-        >
-          {/* Left Column (60% width in modal mode): SourceReader */}
+        <div className="min-h-0 flex-1 grid grid-cols-2 overflow-hidden">
           <div
-            className={
-              renderAsPeripheralDrawer
-                ? 'h-[45%] shrink-0 overflow-hidden'
-                : 'w-full md:w-1/2 h-[35%] md:h-full overflow-hidden'
-            }
+            role="region"
+            aria-label="提示資料"
+            className="min-w-0 min-h-0 overflow-hidden"
           >
             <SourceReader
               source={source}
@@ -246,13 +215,10 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
             />
           </div>
 
-          {/* Right Column (40% width in modal mode): Quiz Panel or Section 8.9 Annotation Worksheet */}
           <div
-            className={
-              renderAsPeripheralDrawer
-                ? 'flex-1 flex flex-col bg-slate-900 overflow-hidden'
-                : 'w-full md:w-1/2 flex-1 md:h-full flex flex-col bg-slate-900 overflow-hidden'
-            }
+            role="region"
+            aria-label={activeRightMode === 'quiz' ? '題目' : '延伸閱讀'}
+            className="min-w-0 min-h-0 flex flex-col bg-slate-900 overflow-hidden"
           >
             {activeRightMode === 'quiz' ? (
               <>
@@ -301,7 +267,7 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
 
                 {/* Scrollable Question Cards */}
                 <div
-                  className={`flex-1 overflow-y-auto p-4 space-y-3.5 transition-opacity duration-300 ${
+                  className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 sm:p-4 space-y-3.5 transition-opacity duration-300 ${
                     isReadOrPassed ? 'opacity-100' : 'opacity-75'
                   }`}
                 >

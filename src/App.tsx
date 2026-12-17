@@ -414,6 +414,7 @@ export default function App() {
     <div className="relative w-screen h-screen overflow-hidden bg-stone-950 font-serif select-none">
       {/* 1. 3D Archery Viewport Canvas */}
       <ArcheryCanvas
+        keyboardEnabled={!(showGuide || showSummaryModal || showHKHeritage || showRelayModal || isStageGateOpen || isMaterialLabOpen)}
         currentBow={currentBow}
         currentRank={currentRank}
         cameraMode={cameraMode}
@@ -666,7 +667,7 @@ export default function App() {
         }}
       />
 
-      {/* 12. v2 Knowledge-Gated Inquiry Modal / Peripheral Drawer (Read -> Quiz -> Pass) */}
+      {/* Full-screen knowledge challenge and reading review. */}
       <StageGateModal
         key={`${activeGateStageId}-${isStageGateOpen}`}
         isOpen={isStageGateOpen && !isInteractionLocked}
