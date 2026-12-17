@@ -437,7 +437,7 @@ export default function App() {
       : null;
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-stone-950 font-serif select-none">
+    <div className="game-viewport relative w-screen overflow-hidden bg-stone-950 font-serif select-none">
       <div className="contents" inert={isModePickerOpen || undefined}>
       {/* 1. 3D Archery Viewport Canvas */}
       <ArcheryCanvas

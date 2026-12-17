@@ -117,14 +117,14 @@ export const TopRitualBar: React.FC<TopRitualBarProps> = ({
           initial="hidden"
           animate="visible"
           exit="exit"
-          className="absolute top-0 left-0 right-0 z-20 h-[var(--game-header-height)] grid grid-cols-[minmax(0,1fr)_auto] grid-rows-2 items-center gap-x-2 gap-y-1 px-3 py-2 lg:flex lg:gap-4 lg:px-4 bg-slate-950/80 backdrop-blur-md text-amber-50 border-b border-amber-500/35"
+          className="game-top-bar absolute top-0 left-0 right-0 z-20 h-[var(--game-header-height)] grid grid-cols-[minmax(0,1fr)_auto] grid-rows-2 items-center gap-x-2 gap-y-1 px-3 py-2 lg:flex lg:gap-4 lg:px-4 bg-slate-950/80 backdrop-blur-md text-amber-50 border-b border-amber-500/35"
         >
           {/* Zone 1: Brand Title with Team China Red-Gold & Olympic 5-Color Bar */}
           <motion.div
             variants={ritualItemVariants}
             className="flex min-w-0 items-center gap-2 lg:shrink-0"
           >
-            <div className="flex max-[360px]:hidden items-center gap-0.5" aria-hidden="true">
+            <div className="game-brand-mark flex max-[360px]:hidden items-center gap-0.5" aria-hidden="true">
               <span className="w-1.5 h-3.5 bg-sky-500 rounded-xs" />
               <span className="w-1.5 h-3.5 bg-amber-400 rounded-xs" />
               <span className="w-1.5 h-3.5 bg-slate-200 rounded-xs" />
@@ -223,7 +223,7 @@ export const TopRitualBar: React.FC<TopRitualBarProps> = ({
           {/* Zone 3: Scoreboard, Gate Badge (已通過准入 / 未通過准入), Mechanics Overlay Toggle, HK Board & Guide Buttons */}
           <motion.div
             variants={ritualItemVariants}
-            className="col-span-2 flex min-w-0 items-center justify-between gap-1 lg:ml-auto lg:justify-end lg:shrink-0"
+            className="game-header-actions col-span-2 flex min-w-0 items-center justify-between gap-1 lg:ml-auto lg:justify-end lg:shrink-0"
           >
 
             {/* Section 5 & 8.1 Gate Status Badge (已通過准入 / 未通過准入) */}

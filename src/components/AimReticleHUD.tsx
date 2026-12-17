@@ -133,6 +133,7 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
     jitterAmplitudePx > 0 ? Math.cos(breathSeconds * 26.0) * jitterAmplitudePx : 0;
 
   return (
+    <>
     <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
       {/* 左上角：簡潔風向與瞄準提示卡 */}
       <div className="game-wind-panel absolute top-[var(--game-hud-top)] left-3 flex flex-col gap-1.5 w-[calc(50%_-_1rem)] sm:w-64 sm:left-4">
@@ -350,8 +351,10 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
         </div>
       </div>}
 
-      {/* 右下角：直覺操作提示與觸控／點擊輔助按鈕 */}
-      <div className="game-action-panel absolute bottom-3 left-3 right-3 flex flex-col items-end gap-1.5 sm:bottom-20 sm:left-auto sm:right-4 max-w-[calc(100%_-_1.5rem)]">
+    </div>
+
+      {/* Keep shooting controls above the settings dock on short touch screens. */}
+      <div className="game-action-panel pointer-events-none fixed z-30 bottom-[calc(env(safe-area-inset-bottom)_+_0.75rem)] left-3 right-3 flex flex-col items-end gap-1.5 sm:bottom-20 sm:left-auto sm:right-4 max-w-[calc(100%_-_1.5rem)]">
         {gameState === 'idle' && (
           <div className="px-3 py-1 rounded-md bg-black/60 border border-stone-700/70 text-[11px] text-amber-100/90 shadow">
             {canShoot ? '按「開始拉弓」→ 拖動畫面瞄準 → 按「放箭」' : '答對本關兩題後，即可開始射箭'}
@@ -383,6 +386,6 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
           )
         )}
       </div>
-    </div>
+    </>
   );
 };

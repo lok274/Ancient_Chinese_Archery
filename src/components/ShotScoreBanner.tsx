@@ -4,8 +4,8 @@
  * - OBJ-TECH     — 探究創新科技以認識國家發展
  * - OBJ-IDENTITY — 深化對祖國的認識，培養國家觀念與國民身份認同
  *
- * Spatial Rule (Section 5): Anchored in Top-Right peripheral zone (top-14 right-4),
- * keeping the central 50%, 50% aiming sightline 100% unobstructed.
+ * Keep the next-arrow action outside the scrolling details so it stays reachable
+ * on short mobile landscape viewports.
  */
 
 import React, { useState } from 'react';
@@ -43,7 +43,28 @@ export const ShotScoreBanner: React.FC<ShotScoreBannerProps> = ({
     SPORTS_TECH_CASES[(Math.max(1, arrowIndex) - 1) % SPORTS_TECH_CASES.length];
 
   return (
-    <div className="game-score-panel fixed bottom-3 left-3 right-3 sm:bottom-auto sm:left-auto sm:right-4 sm:top-[var(--game-hud-top)] sm:w-[min(20rem,40vw)] z-30 pointer-events-none flex flex-col items-end gap-2 max-h-[calc(100dvh_-_var(--game-header-height)_-_32px)] overflow-y-auto">
+    <div className="game-score-panel fixed bottom-[calc(env(safe-area-inset-bottom)_+_0.75rem)] left-3 right-3 sm:bottom-auto sm:left-auto sm:right-4 sm:top-[var(--game-hud-top)] sm:w-[min(20rem,40vw)] z-30 pointer-events-none flex flex-col items-end gap-2 max-h-[calc(100dvh_-_var(--game-hud-top)_-_0.75rem)] overflow-hidden">
+      <div className="game-shot-primary-actions pointer-events-auto shrink-0 w-full flex items-center justify-between gap-2 rounded-lg border border-amber-500/70 bg-slate-950/95 px-2.5 py-1 shadow-xl">
+        <span className="flex items-center gap-1.5 text-sm font-bold text-amber-100">
+          <Target className="w-4 h-4 shrink-0 text-amber-400" />
+          本箭 {result.score} 環
+        </span>
+        <button
+          type="button"
+          onClick={onNextArrow}
+          aria-label={arrowIndex < totalArrows ? `下一箭（第${arrowIndex + 1}箭）` : '查看本輪結算'}
+          className="min-h-11 shrink-0 px-3 py-1 text-sm font-bold text-amber-950 bg-amber-400 hover:bg-amber-300 rounded transition-all cursor-pointer whitespace-nowrap"
+        >
+          {arrowIndex < totalArrows ? (
+            <>
+              <span className="block">下一箭</span>
+              <span className="block text-[10px] font-medium">第 {arrowIndex + 1} / {totalArrows} 箭</span>
+            </>
+          ) : '查看結算'}
+        </button>
+      </div>
+
+      <div className="game-shot-details min-h-0 w-full overflow-y-auto overscroll-contain pointer-events-auto space-y-2">
       {/* Primary Shot Telemetry Card */}
       <div
         className={`pointer-events-auto px-3.5 py-2.5 rounded-lg shadow-2xl border flex flex-col gap-2 backdrop-blur-md transition-all animate-in fade-in duration-150 w-full ${
@@ -120,12 +141,6 @@ export const ShotScoreBanner: React.FC<ShotScoreBannerProps> = ({
             </button>
           </div>
 
-          <button
-            onClick={onNextArrow}
-            className="min-h-11 px-3 py-1 text-xs font-bold text-amber-950 bg-amber-400 hover:bg-amber-300 rounded transition-all cursor-pointer whitespace-nowrap"
-          >
-            {arrowIndex < totalArrows ? `第 ${arrowIndex + 1} 箭 [Space]` : '完賽結算'}
-          </button>
         </div>
       </div>
 
@@ -147,6 +162,7 @@ export const ShotScoreBanner: React.FC<ShotScoreBannerProps> = ({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };
