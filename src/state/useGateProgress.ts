@@ -1,6 +1,7 @@
 /**
  * Per-Stage Knowledge Challenge Progress Hook (初中簡化版 · 無強制20秒等待)
- * - 打開知識挑戰即可直接邊看史料邊作答（不再強制等 20 秒或鎖定拉弓）
+ * - 打開知識挑戰即可直接邊看史料邊作答，無強制閱讀等待
+ * - 學習模式以本人已答對題目解鎖射箭；自由練習不受測驗限制
  * - 答對本關全部題目後標記為 'passed'，可獲得該關知識徽章
  */
 
@@ -215,37 +216,6 @@ export function useGateProgress() {
     }));
   }, []);
 
-  const mergePartnerSolvedQuestions = useCallback(
-    (stageId: string, partnerSolvedIds: string[]) => {
-      const quizSource = STAGE_QUIZ_BANK[stageId];
-      if (!quizSource || !Array.isArray(partnerSolvedIds)) return;
-
-      const validSet = new Set(quizSource.questions.map((q) => q.id));
-      const verified = partnerSolvedIds.filter((id) => validSet.has(id));
-      if (verified.length === 0) return;
-
-      setStore((prev) => {
-        const current = prev.gates[stageId] || createDefaultGate(stageId);
-        const mergedSolved = Array.from(new Set([...current.solvedQuestionIds, ...verified]));
-        const allSolved = quizSource.questions.every((q) => mergedSolved.includes(q.id));
-
-        return {
-          ...prev,
-          gates: {
-            ...prev.gates,
-            [stageId]: {
-              ...current,
-              state: allSolved ? 'passed' : 'read',
-              solvedQuestionIds: mergedSolved,
-              passedAt: allSolved && !current.passedAt ? Date.now() : current.passedAt,
-            },
-          },
-        };
-      });
-    },
-    []
-  );
-
   return {
     gates,
     storageWarning,
@@ -254,6 +224,5 @@ export function useGateProgress() {
     updateReadingProgress,
     recordQuestionAttempt,
     resetStageGate,
-    mergePartnerSolvedQuestions,
   };
 }

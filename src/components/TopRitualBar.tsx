@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence, Variants } from 'motion/react';
-import { MartialRank, TimeOfDayPhase } from '../types/archery';
+import { GameMode, MartialRank, TimeOfDayPhase } from '../types/archery';
+import { GAME_MODE_LABELS } from '../state/gameMode';
 import {
   Trophy,
   BookOpen,
@@ -15,6 +16,9 @@ import {
 } from 'lucide-react';
 
 interface TopRitualBarProps {
+  gameMode: GameMode | null;
+  onChangeMode: () => void;
+  modeChangeDisabled: boolean;
   currentRank: MartialRank;
   currentArrowIndex: number;
   totalArrows: number;
@@ -78,6 +82,9 @@ const ritualItemVariants: Variants = {
 };
 
 export const TopRitualBar: React.FC<TopRitualBarProps> = ({
+  gameMode,
+  onChangeMode,
+  modeChangeDisabled,
   currentRank,
   currentArrowIndex,
   totalArrows,
@@ -124,9 +131,17 @@ export const TopRitualBar: React.FC<TopRitualBarProps> = ({
               <span className="w-1.5 h-3.5 bg-emerald-500 rounded-xs" />
               <span className="w-1.5 h-3.5 bg-red-600 rounded-xs" />
             </div>
-            <span className="text-sm sm:text-base font-bold tracking-wider text-amber-200 whitespace-nowrap">
-              中華傳統射箭<span className="hidden sm:inline"> · 初中體驗版</span>
-            </span>
+            <button
+              type="button"
+              onClick={onChangeMode}
+              disabled={modeChangeDisabled}
+              aria-label="切換遊玩模式"
+              title={modeChangeDisabled ? '完成這一箭後可以切換模式' : '切換遊玩模式'}
+              className="flex flex-col items-start justify-center min-w-0 min-h-11 text-left text-cyan-200 hover:text-cyan-100 disabled:text-slate-400 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <span className="text-sm sm:text-base font-bold tracking-wider text-amber-200 whitespace-nowrap">中華傳統射箭<span className="hidden sm:inline"> · 初中體驗版</span></span>
+              {gameMode && <span className="text-[11px] underline underline-offset-2">{GAME_MODE_LABELS[gameMode]} · 切換</span>}
+            </button>
           </motion.div>
 
           <motion.div variants={ritualItemVariants} className="flex shrink-0 flex-col items-end gap-0.5 text-xs">
@@ -225,6 +240,8 @@ export const TopRitualBar: React.FC<TopRitualBarProps> = ({
                 title={
                   gatePassed
                     ? '已完成本關知識挑戰（點擊可重溫史料）'
+                    : gameMode === 'learning'
+                    ? '答對本關兩題，解鎖本關射箭'
                     : '本關知識小挑戰（選答 · 邊讀史料邊答題）'
                 }
               >

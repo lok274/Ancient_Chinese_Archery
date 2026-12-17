@@ -15,6 +15,8 @@ export type GameState =
 
 export type CameraViewMode = 'first_person' | 'flight_chase' | 'target_view';
 
+export type GameMode = 'learning' | 'practice';
+
 export interface ReticlePosition {
   /** Screen position relative to the canvas (0 to 1 when inside the view). */
   x: number;

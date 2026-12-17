@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import confetti from 'canvas-confetti';
-import { MartialRank, ShotResult, MARTIAL_RANKS } from '../types/archery';
+import { GameMode, MartialRank, ShotResult, MARTIAL_RANKS } from '../types/archery';
+import { GAME_MODE_LABELS } from '../state/gameMode';
 import {
   Trophy,
   RotateCcw,
@@ -15,6 +16,8 @@ import {
 import { archeryAudio } from '../audio/ArcheryAudio';
 
 interface ExamSummaryModalProps {
+  gameMode: GameMode;
+  onChangeMode: () => void;
   currentRank: MartialRank;
   shotResults: ShotResult[];
   isHeritageBadgeEarned: boolean;
@@ -49,6 +52,8 @@ const STAGE_CHINA_MILESTONE: Record<string, { title: string; detail: string }> =
 };
 
 export const ExamSummaryModal: React.FC<ExamSummaryModalProps> = ({
+  gameMode,
+  onChangeMode,
   currentRank,
   shotResults,
   isHeritageBadgeEarned,
@@ -84,7 +89,8 @@ export const ExamSummaryModal: React.FC<ExamSummaryModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-      <div className="w-full max-w-xl bg-slate-900 border-2 border-amber-500/80 rounded-xl p-6 shadow-2xl text-amber-50 flex flex-col items-center">
+      <div className="w-full max-w-xl max-h-[calc(100dvh_-_2rem)] overflow-y-auto bg-slate-900 border-2 border-amber-500/80 rounded-xl p-6 shadow-2xl text-amber-50 flex flex-col items-center">
+        <p className="mb-3 text-sm text-cyan-200">{GAME_MODE_LABELS[gameMode]} · 本輪成績</p>
         {/* Olympic Header */}
         <div className="flex flex-col items-center mb-3 text-center">
           <div className="w-14 h-14 rounded-full bg-red-950/90 border-2 border-amber-400 flex items-center justify-center mb-2 shadow-lg">
@@ -228,6 +234,7 @@ export const ExamSummaryModal: React.FC<ExamSummaryModalProps> = ({
             )
           )}
         </div>
+        <button type="button" onClick={onChangeMode} className="mt-4 min-h-11 px-4 py-2 text-sm border border-slate-600 rounded-lg hover:bg-slate-800 cursor-pointer">切換遊玩模式</button>
       </div>
     </div>
   );

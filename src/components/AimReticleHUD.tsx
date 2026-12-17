@@ -34,6 +34,7 @@ interface AimReticleHUDProps {
   aimOffsetCm?: { x: number; y: number };
   thumbAngleDeg?: number;
   gatePassed?: boolean;
+  canShoot: boolean;
   onOpenStageGate?: () => void;
   onActionClick?: () => void;
 }
@@ -53,6 +54,7 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
   aimOffsetCm = { x: 0, y: 0 },
   thumbAngleDeg = 14,
   onActionClick,
+  canShoot,
 }) => {
   // 預設開啟精簡模式，隱藏進階 cm 數值，讓初中生專注在直覺瞄準
   const [showAdvancedStats, setShowAdvancedStats] = useState<boolean>(false);
@@ -60,7 +62,7 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
   const isDrawing = gameState === 'drawing' || gameState === 'aiming';
   const isOptimalZone = isDrawing && !isFatigued && drawTension >= 0.85;
   const isTargetView = cameraMode === 'target_view';
-  const reticleVisible = !isTargetView || reticlePosition?.visible === true;
+  const reticleVisible = canShoot && (!isTargetView || reticlePosition?.visible === true);
   const offscreenHint = isTargetView && reticlePosition && !reticlePosition.visible
     ? reticlePosition.x < 0
       ? '瞄準點在畫面左邊，向右拖動返回'
@@ -185,19 +187,19 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
           <div className="mt-1.5 pt-1.5 border-t border-stone-800/80 flex items-center gap-1.5 text-[11px]">
             <Crosshair
               className={`w-3.5 h-3.5 shrink-0 ${
-                isWindageAligned && !offscreenHint
+                canShoot && isWindageAligned && !offscreenHint
                   ? 'text-emerald-400'
                   : 'text-amber-300'
               }`}
             />
             <span
               className={`font-semibold ${
-                isWindageAligned && !offscreenHint
+                canShoot && isWindageAligned && !offscreenHint
                   ? 'text-emerald-300'
                   : 'text-amber-200'
               }`}
             >
-              {offscreenHint ?? simpleAimHint}
+              {canShoot ? offscreenHint ?? simpleAimHint : '先完成本關測驗，再開始瞄準'}
             </span>
           </div>
 
@@ -255,7 +257,7 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
           </div>
 
           <div className="mt-1 text-[11px] text-stone-200">
-            {!isDrawing ? '準備開弓' : isFatigued ? '手痠微晃，請放箭' : isOptimalZone ? '瞄準穩定，按「放箭」' : '正在拉弓'}
+            {!canShoot ? '先完成本關測驗' : !isDrawing ? '準備開弓' : isFatigued ? '手痠微晃，請放箭' : isOptimalZone ? '瞄準穩定，按「放箭」' : '正在拉弓'}
           </div>
 
           <div className="relative h-2 w-full bg-stone-900/95 rounded-full border border-stone-700/75 overflow-hidden">
@@ -352,7 +354,7 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
       <div className="game-action-panel absolute bottom-3 left-3 right-3 flex flex-col items-end gap-1.5 sm:bottom-20 sm:left-auto sm:right-4 max-w-[calc(100%_-_1.5rem)]">
         {gameState === 'idle' && (
           <div className="px-3 py-1 rounded-md bg-black/60 border border-stone-700/70 text-[11px] text-amber-100/90 shadow">
-            按「開始拉弓」→ 拖動畫面瞄準 → 按「放箭」
+            {canShoot ? '按「開始拉弓」→ 拖動畫面瞄準 → 按「放箭」' : '答對本關兩題後，即可開始射箭'}
           </div>
         )}
 
@@ -376,7 +378,7 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
               className="flex min-h-11 items-center gap-1.5 px-5 py-2 text-sm font-bold text-amber-100 bg-amber-800/85 hover:bg-amber-700 border border-amber-500/75 rounded-lg shadow-lg transition-all active:scale-95 cursor-pointer pointer-events-auto whitespace-nowrap"
             >
               <ArrowUpCircle className="w-4 h-4 text-amber-300" />
-              <span>開始拉弓</span>
+              <span>{canShoot ? '開始拉弓' : '先完成本關測驗'}</span>
             </button>
           )
         )}

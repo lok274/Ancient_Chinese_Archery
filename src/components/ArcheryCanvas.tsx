@@ -38,8 +38,8 @@ interface ArcheryCanvasProps {
   mechanicsOverlayEnabled?: boolean;
   materialGhostStage?: MaterialStage | null;
   onClickHKBoard?: () => void;
-  gatePassed?: boolean;
-  keyboardEnabled?: boolean;
+  canShoot: boolean;
+  inputEnabled: boolean;
   onLockedDrawAttempt?: () => void;
 }
 
@@ -79,8 +79,8 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
   mechanicsOverlayEnabled = false,
   materialGhostStage = null,
   onClickHKBoard,
-  gatePassed = true,
-  keyboardEnabled = true,
+  canShoot,
+  inputEnabled,
   onLockedDrawAttempt,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -97,8 +97,12 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
   const pointerPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const gameStateRef = useRef<GameState>(gameState);
   gameStateRef.current = gameState;
-  const gatePassedRef = useRef<boolean>(gatePassed);
-  gatePassedRef.current = gatePassed;
+  const canShootRef = useRef(canShoot);
+  canShootRef.current = canShoot;
+  const inputEnabledRef = useRef(inputEnabled);
+  inputEnabledRef.current = inputEnabled;
+  const onShotCompletedRef = useRef(onShotCompleted);
+  onShotCompletedRef.current = onShotCompleted;
 
   const currentBowRef = useRef<BowConfig>(currentBow);
   currentBowRef.current = currentBow;
@@ -242,7 +246,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
         isHoldingRef.current = false;
         isDrawnReadyRef.current = false;
         setGameState('impact');
-        onShotCompleted(result);
+        onShotCompletedRef.current(result);
       },
       undefined,
       (wind) => {
@@ -534,6 +538,8 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
 
   // Launch the arrow
   const fireArrow = useCallback(() => {
+    if (!inputEnabledRef.current) return;
+    if (!canShootRef.current) { onLockedDrawAttempt?.(); return; }
     if (!sceneRef.current) return;
     if (!isHoldingRef.current && !isDrawnReadyRef.current) return;
 
@@ -551,33 +557,33 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
     setGameState('flight');
     sceneRef.current.releaseArrow(currentBow, thumbAngleRef.current);
     onDrawStateChange(0, 1, false, 0, false);
-  }, [currentBow, onDrawStateChange, setGameState]);
+  }, [currentBow, onDrawStateChange, setGameState, onLockedDrawAttempt]);
 
   // Start Drawing action
   const startDraw = useCallback(() => {
-    if (!sceneRef.current) return;
+    if (!sceneRef.current || !inputEnabledRef.current) return false;
 
-    // Section 6 Gate Lock (CRITICAL): Refuse to begin a draw when gatePassed(stageId) === false
-    if (!gatePassedRef.current) {
+    // Every input path uses the same mode / quiz permission before changing draw state.
+    if (!canShootRef.current) {
       if (onLockedDrawAttempt) {
         onLockedDrawAttempt();
       }
-      return;
+      return false;
     }
 
     // If arrow already struck, clicking advances to next arrow
     if (gameStateRef.current === 'impact') {
       onNextArrowRequest();
-      return;
+      return false;
     }
 
     // If in flight, don't interrupt
-    if (gameStateRef.current === 'flight') return;
+    if (gameStateRef.current === 'flight' || gameStateRef.current === 'round_end') return false;
 
     // If already fully drawn (toggle mode), fire now!
     if (isDrawnReadyRef.current) {
       fireArrow();
-      return;
+      return false;
     }
 
     // Begin drawing
@@ -614,6 +620,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
 
     cancelAnimationFrame(drawAnimationTimerRef.current);
     drawAnimationTimerRef.current = requestAnimationFrame(updateDrawing);
+    return true;
   }, [fireArrow, onLockedDrawAttempt, onNextArrowRequest, setGameState, triggerStochasticWindGust, updateDrawing]);
 
   // End holding (mouse up)
@@ -643,7 +650,8 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
       if (!sceneRef.current) return;
 
       if (active) {
-        if (!gatePassedRef.current) {
+        if (!inputEnabledRef.current) return;
+        if (!canShootRef.current) {
           if (onLockedDrawAttempt) {
             onLockedDrawAttempt();
           }
@@ -657,7 +665,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
 
         // If player presses & holds Spacebar from idle, automatically draw into aiming stance + engage Deep Breath
         if (!isHoldingRef.current && !isDrawnReadyRef.current) {
-          startDraw();
+          if (!startDraw()) return;
           isHoldingRef.current = false;
           isDrawnReadyRef.current = true;
           setGameState('aiming');
@@ -683,7 +691,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
   useEffect(() => {
     const onUiDraw = () => {
       if (gameStateRef.current !== 'idle') return;
-      startDraw();
+      if (!startDraw()) return;
       if (isHoldingRef.current) {
         isHoldingRef.current = false;
         isDrawnReadyRef.current = true;
@@ -692,18 +700,21 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
     };
     const onUiFire = () => fireArrow();
     const onUiThumbAdjust = (e: Event) => {
+      if (!inputEnabledRef.current) return;
       const custom = e as CustomEvent<{ delta?: number; exact?: number }>;
       if (custom.detail) {
         adjustThumbGripAngle(custom.detail.delta, custom.detail.exact);
       }
     };
     const onAdjustThumbGrip = (e: Event) => {
+      if (!inputEnabledRef.current) return;
       const custom = e as CustomEvent<number>;
       if (typeof custom.detail === 'number') {
         adjustThumbGripAngle(custom.detail);
       }
     };
     const onResetThumbGrip = () => {
+      if (!inputEnabledRef.current) return;
       const optimal = BallisticsEngine.getOptimalThumbAngleDeg(currentBowRef.current, 1.0);
       adjustThumbGripAngle(undefined, optimal);
     };
@@ -730,6 +741,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
 
   // Mouse & Touch events
   const onPointerDown = (e: React.PointerEvent) => {
+    if (!inputEnabledRef.current) return;
     if (e.button !== 0) return; // Only primary button
     // Check if the user clicked the 3D side-range Hong Kong Heritage exhibition board while not drawing
     if (
@@ -744,6 +756,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
     }
 
     e.preventDefault();
+    if (!canShootRef.current) { onLockedDrawAttempt?.(); return; }
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -754,6 +767,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
+    if (!inputEnabledRef.current || !canShootRef.current) return;
     if (!sceneRef.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
     if (!['idle', 'drawing', 'aiming'].includes(gameStateRef.current)) return;
     const dx = e.clientX - pointerPosRef.current.x;
@@ -773,6 +787,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
   };
 
   const onPointerCancel = () => {
+    if (!inputEnabledRef.current || !canShootRef.current) return;
     if (!isHoldingRef.current) return;
     isHoldingRef.current = false;
     isDrawnReadyRef.current = true;
@@ -786,7 +801,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
   // - R: Snap thumb-ring to optimal crisp release angle (正法決角)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!keyboardEnabled) return;
+      if (!inputEnabledRef.current) return;
       if (e.target instanceof HTMLElement && e.target.closest('button, input, textarea, select, [contenteditable="true"]')) return;
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault();
@@ -804,7 +819,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
       }
     };
     const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space') {
+      if (e.code === 'Space' && isDeepBreathRef.current) {
         e.preventDefault();
         setDeepBreathActive(false);
       }
@@ -816,7 +831,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [keyboardEnabled, setDeepBreathActive, adjustThumbGripAngle]);
+  }, [setDeepBreathActive, adjustThumbGripAngle]);
 
   return (
     <div

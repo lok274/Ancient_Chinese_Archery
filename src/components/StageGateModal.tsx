@@ -22,6 +22,7 @@ import { SOURCE_ANCHORS } from '../data/inquiry/sourceAnchors';
 import { AICommentaryDraftState } from '../state/useInquiryProgress';
 
 interface StageGateModalProps {
+  unlocksShooting?: boolean;
   isOpen: boolean;
   stageId: string;
   stageTitle: string;
@@ -48,6 +49,7 @@ const FACT_CHECK_LABELS: Array<{
 ];
 
 export const StageGateModal: React.FC<StageGateModalProps> = ({
+  unlocksShooting = false,
   isOpen,
   stageId,
   stageTitle,
@@ -125,16 +127,16 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
                   className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                     isPassed
                       ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/50'
-                      : gate.state === 'read'
-                      ? 'bg-sky-500/25 text-sky-300 border border-sky-400/50'
-                      : 'bg-amber-500/25 text-amber-300 border border-amber-400/50'
+                      : unlocksShooting
+                      ? 'bg-amber-500/25 text-amber-300 border border-amber-400/50'
+                      : 'bg-sky-500/25 text-sky-300 border border-sky-400/50'
                   }`}
                 >
                   {isPassed
                     ? '✓ 已完成挑戰'
-                    : gate.state === 'read'
-                    ? '自由作答中'
-                    : '自由作答中'}
+                    : unlocksShooting
+                    ? '答對兩題解鎖'
+                    : '選答挑戰'}
                 </span>
               </div>
               <h2 id="stage-quiz-title" className="text-sm sm:text-base font-bold text-white mt-0.5">
@@ -300,7 +302,7 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
                         onClick={onClose}
                         className="w-full py-2.5 px-4 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer transition-transform active:scale-98"
                       >
-                        <span>返回射箭場</span>
+                        <span>{unlocksShooting ? '開始射箭' : '返回射箭場'}</span>
                         <ArrowRight className="w-4 h-4" />
                       </button>
                     </div>

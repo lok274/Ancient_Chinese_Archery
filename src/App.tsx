@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   MARTIAL_RANKS,
   BOW_PRESETS,
@@ -8,6 +8,7 @@ import {
   BowConfig,
   CameraViewMode,
   GameState,
+  GameMode,
   ShotResult,
   WindState,
   HistoricalNote,
@@ -26,6 +27,8 @@ import { MechanicsOverlay } from './components/MechanicsOverlay';
 import { RelayHandoffModal } from './components/RelayHandoffModal';
 import { HKHeritagePanel } from './components/HKHeritagePanel';
 import { StageGateModal } from './components/StageGateModal';
+import { GameModeSelector } from './components/GameModeSelector';
+import { canShootInMode, isShotInProgress } from './state/gameMode';
 import { MATERIAL_TIMELINE_STAGES } from './data/inquiry/materialTimeline';
 import { useInquiryProgress } from './state/useInquiryProgress';
 import { useGateProgress } from './state/useGateProgress';
@@ -45,6 +48,8 @@ export default function App() {
   const [currentBow, setCurrentBow] = useState<BowConfig>(BOW_PRESETS[0]);
   const [cameraMode, setCameraMode] = useState<CameraViewMode>('first_person');
   const [gameState, setGameState] = useState<GameState>('idle');
+  const [gameMode, setGameMode] = useState<GameMode | null>(null);
+  const [isModePickerOpen, setIsModePickerOpen] = useState(true);
 
   // Round & Shot Progression State
   const [currentArrowIndex, setCurrentArrowIndex] = useState<number>(0);
@@ -80,7 +85,6 @@ export default function App() {
   // v2 Stage Gate Modal / Drawer State (`閱讀資料 -> 完成MC測驗 -> 通過准入`)
   const [isStageGateOpen, setIsStageGateOpen] = useState<boolean>(false);
   const [activeGateStageId, setActiveGateStageId] = useState<string>(MARTIAL_RANKS[0].id);
-  const [gateLockToastVisible, setGateLockToastVisible] = useState<boolean>(false);
 
   // v2 Material Evolution Lab Drawer State
   const [isMaterialLabOpen, setIsMaterialLabOpen] = useState<boolean>(false);
@@ -94,7 +98,6 @@ export default function App() {
     updateReadingProgress,
     recordQuestionAttempt,
     resetStageGate,
-    mergePartnerSolvedQuestions,
   } = useGateProgress();
 
   const {
@@ -122,6 +125,7 @@ export default function App() {
   } = useRelaySession();
 
   const currentStageGatePassed = isGatePassed(currentRank.id);
+  const canShoot = canShootInMode(gameMode, currentStageGatePassed);
   const isHeritageBadgeEarned = isGatePassed('heritage-hk');
   const passed50mQuiz = isGatePassed('rank_xiucai');
 
@@ -131,7 +135,9 @@ export default function App() {
     drawTension > 0.01 ||
     staminaPercent * 100 < 30 ||
     gameState === 'drawing' ||
-    gameState === 'aiming';
+    gameState === 'aiming' ||
+    gameState === 'released' ||
+    gameState === 'flight';
 
   const [queuedModal, setQueuedModal] = useState<QueuedModalRequest | null>(null);
   const [lockHintVisible, setLockHintVisible] = useState<boolean>(false);
@@ -176,29 +182,23 @@ export default function App() {
     }
   }, [isInteractionLocked, queuedModal, openModalImmediate]);
 
-  // Section 8.7: When a partner relay payload is loaded, verify `questionsSolved` against the local question bank
-  // and open the RelayHandoffModal (never auto-passing an unread stage).
+  // A partner's answers are reference material, never the player's own quiz credit.
+  const shownRelayRef = useRef({ payload: partnerPayload, error: relayError, shown: false });
   useEffect(() => {
-    if (partnerPayload) {
-      mergePartnerSolvedQuestions(
-        partnerPayload.gateCertificate.stageId,
-        partnerPayload.gateCertificate.questionsSolved
-      );
-      if (!isInteractionLocked) {
-        setShowRelayModal(true);
-      }
-    } else if (relayError && !isInteractionLocked) {
-      setShowRelayModal(true);
-    }
-  }, [partnerPayload, relayError, mergePartnerSolvedQuestions]);
+    if (!gameMode || isModePickerOpen || isInteractionLocked || isStageGateOpen || showSummaryModal || showGuide || showHKHeritage || isMaterialLabOpen) return;
+    if (!partnerPayload && !relayError) return;
+    const previous = shownRelayRef.current;
+    if (previous.shown && previous.payload === partnerPayload && previous.error === relayError) return;
+    shownRelayRef.current = { payload: partnerPayload, error: relayError, shown: true };
+    setShowRelayModal(true);
+  }, [partnerPayload, relayError, gameMode, isModePickerOpen, isInteractionLocked, isStageGateOpen, showSummaryModal, showGuide, showHKHeritage, isMaterialLabOpen]);
 
-  // Trigger peripheral toast when user attempts to draw while gatePassed === false (Section 6)
+  // A blocked shooting attempt returns to this stage's quiz without changing the shot.
   const handleLockedDrawAttempt = useCallback(() => {
-    setGateLockToastVisible(true);
-    window.setTimeout(() => {
-      setGateLockToastVisible(false);
-    }, 2600);
-  }, []);
+    if (gameMode !== 'learning') return;
+    setActiveGateStageId(currentRank.id);
+    setIsStageGateOpen(true);
+  }, [gameMode, currentRank.id]);
 
   // Gemini API / Static Fallback Historical Notes State (unlocked when hitting target)
   const [historicalNotes, setHistoricalNotes] = useState<HistoricalNote[]>([]);
@@ -286,6 +286,7 @@ export default function App() {
 
   // Handle Next Arrow or Exam Conclusion
   const handleNextArrow = useCallback(() => {
+    if (gameState !== 'impact') return;
     setLastShotResult(null);
 
     if (currentArrowIndex < MAX_ARROWS_PER_ROUND - 1) {
@@ -297,7 +298,7 @@ export default function App() {
       setGameState('round_end');
       setShowSummaryModal(true);
     }
-  }, [currentArrowIndex]);
+  }, [currentArrowIndex, gameState]);
 
   // Reset current round
   const handleResetRound = useCallback(() => {
@@ -313,14 +314,39 @@ export default function App() {
     window.dispatchEvent(event);
   }, []);
 
+  const handleRequestModeChange = useCallback(() => {
+    if (!isShotInProgress(gameState)) setIsModePickerOpen(true);
+  }, [gameState]);
+
+  const handleChooseMode = useCallback((mode: GameMode) => {
+    if (isShotInProgress(gameState)) return;
+    if (mode !== gameMode) {
+      handleResetRound();
+      setShowGuide(false);
+      setShowHKHeritage(false);
+      setShowRelayModal(false);
+      setIsMaterialLabOpen(false);
+      setIsStageGateOpen(false);
+      setQueuedModal(null);
+      setLockHintVisible(false);
+      setGameMode(mode);
+    }
+    setIsModePickerOpen(false);
+    if (mode === 'learning' && !isGatePassed(currentRank.id)) {
+      setActiveGateStageId(currentRank.id);
+      setIsStageGateOpen(true);
+    }
+  }, [gameMode, gameState, currentRank.id, isGatePassed, handleResetRound]);
+
   // Switch or advance to another Martial Exam Rank
   const handleSelectRank = useCallback(
     (rank: MartialRank) => {
       setCurrentRank(rank);
       handleResetRound();
       setActiveGateStageId(rank.id);
+      setIsStageGateOpen(gameMode === 'learning' && !isGatePassed(rank.id));
     },
-    [handleResetRound, isGatePassed]
+    [handleResetRound, isGatePassed, gameMode]
   );
 
   const handleNextRank = useCallback(
@@ -360,13 +386,14 @@ export default function App() {
   // Handle HUD on-screen action click
   const handleHUDAction = useCallback(() => {
     if (gameState === 'idle') {
+      if (!canShoot) { handleLockedDrawAttempt(); return; }
       window.dispatchEvent(new CustomEvent('ui_trigger_draw'));
     } else if (gameState === 'drawing' || gameState === 'aiming') {
       window.dispatchEvent(new CustomEvent('ui_trigger_fire'));
     } else if (gameState === 'impact') {
       handleNextArrow();
     }
-  }, [gameState, currentStageGatePassed, handleLockedDrawAttempt, handleNextArrow]);
+  }, [gameState, canShoot, handleLockedDrawAttempt, handleNextArrow]);
 
   const remainingInQuiver = Math.max(
     0,
@@ -414,9 +441,10 @@ export default function App() {
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-stone-950 font-serif select-none">
+      <div className="contents" inert={isModePickerOpen || undefined}>
       {/* 1. 3D Archery Viewport Canvas */}
       <ArcheryCanvas
-        keyboardEnabled={!(showGuide || showSummaryModal || showHKHeritage || showRelayModal || isStageGateOpen || isMaterialLabOpen)}
+        inputEnabled={gameMode !== null && !(isModePickerOpen || showGuide || showSummaryModal || showHKHeritage || showRelayModal || isStageGateOpen || isMaterialLabOpen)}
         currentBow={currentBow}
         currentRank={currentRank}
         cameraMode={cameraMode}
@@ -435,7 +463,7 @@ export default function App() {
         mechanicsOverlayEnabled={inquiryState.mechanicsOverlayEnabled}
         materialGhostStage={activeMaterialGhostStage}
         onClickHKBoard={() => requestOpenModal({ type: 'hk_heritage' })}
-        gatePassed={true}
+        canShoot={canShoot}
         onLockedDrawAttempt={handleLockedDrawAttempt}
       />
 
@@ -446,23 +474,11 @@ export default function App() {
         </div>
       )}
 
-      {/* Section 6 Gate-Locked Draw Attempt Peripheral Toast (`請先完成本關卡閱讀與測驗`) */}
-      {gateLockToastVisible && (
-        <div
-          onClick={() =>
-            requestOpenModal({ type: 'stage_gate', stageId: currentRank.id })
-          }
-          className="fixed top-14 right-4 z-40 pointer-events-auto cursor-pointer px-4 py-2.5 rounded-lg bg-red-950/95 border-2 border-amber-400 text-amber-200 text-xs font-bold shadow-2xl flex items-center gap-2 animate-bounce"
-        >
-          <span>請先完成本關卡閱讀與測驗</span>
-          <span className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-bold">
-            點擊開啟
-          </span>
-        </div>
-      )}
-
       {/* 2. Top Bar Ritual Contract + v2 Gate Status Badge & Mechanics Overlay Toggle */}
       <TopRitualBar
+        gameMode={gameMode}
+        onChangeMode={handleRequestModeChange}
+        modeChangeDisabled={isShotInProgress(gameState)}
         currentRank={currentRank}
         currentArrowIndex={currentArrowIndex}
         totalArrows={MAX_ARROWS_PER_ROUND}
@@ -492,6 +508,7 @@ export default function App() {
 
       {/* 3. Minimal Floating Aim Sight, Windage Calculation & Breath Stamina HUD */}
       <AimReticleHUD
+        canShoot={canShoot}
         cameraMode={cameraMode}
         reticlePosition={reticlePosition}
         gameState={gameState}
@@ -590,10 +607,12 @@ export default function App() {
       {/* 8. End-of-Round Olympic Scorecard & Relay Handoff Trigger Modal */}
       {showSummaryModal && (
         <ExamSummaryModal
+          gameMode={gameMode!}
+          onChangeMode={handleRequestModeChange}
           currentRank={currentRank}
           shotResults={shotResults}
           isHeritageBadgeEarned={isHeritageBadgeEarned}
-          isNextStageGatePassed={true}
+          isNextStageGatePassed={gameMode === 'practice' || isNextStageGatePassed}
           onRetry={handleResetRound}
           onNextRank={handleNextRank}
           onOpenNextStageQuiz={(nextRank) => {
@@ -664,9 +683,9 @@ export default function App() {
         onOpenStageGateForPartnerStage={(partnerStageId) => {
           const targetRank = MARTIAL_RANKS.find((r) => r.id === partnerStageId);
           if (targetRank && targetRank.id !== currentRank.id) {
-            setCurrentRank(targetRank);
-            handleResetRound();
+            handleSelectRank(targetRank);
           }
+          setShowRelayModal(false);
           setActiveGateStageId(partnerStageId);
           setIsStageGateOpen(true);
         }}
@@ -674,6 +693,7 @@ export default function App() {
 
       {/* Full-screen knowledge challenge and reading review. */}
       <StageGateModal
+        unlocksShooting={gameMode === 'learning' && activeGateStageId === currentRank.id}
         key={`${activeGateStageId}-${isStageGateOpen}`}
         isOpen={isStageGateOpen && !isInteractionLocked}
         stageId={activeGateStageId}
@@ -693,6 +713,12 @@ export default function App() {
         onUpdateAICommentary={updateAICommentary}
         onClose={() => setIsStageGateOpen(false)}
       />
+      </div>
+      {isModePickerOpen && <GameModeSelector
+        currentMode={gameMode}
+        onSelect={handleChooseMode}
+        onClose={() => { if (gameMode) setIsModePickerOpen(false); }}
+      />}
     </div>
   );
 }
