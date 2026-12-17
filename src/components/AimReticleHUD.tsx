@@ -4,6 +4,8 @@ import {
   GameState,
   MartialRank,
   BowConfig,
+  CameraViewMode,
+  ReticlePosition,
   MARTIAL_RANKS,
   BOW_PRESETS,
 } from '../types/archery';
@@ -18,6 +20,8 @@ import {
 } from 'lucide-react';
 
 interface AimReticleHUDProps {
+  cameraMode?: CameraViewMode;
+  reticlePosition?: ReticlePosition | null;
   gameState: GameState;
   drawTension: number;
   staminaPercent: number;
@@ -35,6 +39,8 @@ interface AimReticleHUDProps {
 }
 
 export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
+  cameraMode = 'first_person',
+  reticlePosition = null,
   gameState,
   drawTension,
   staminaPercent,
@@ -53,6 +59,19 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
 
   const isDrawing = gameState === 'drawing' || gameState === 'aiming';
   const isOptimalZone = isDrawing && !isFatigued && drawTension >= 0.85;
+  const isTargetView = cameraMode === 'target_view';
+  const reticleVisible = !isTargetView || reticlePosition?.visible === true;
+  const offscreenHint = isTargetView && reticlePosition && !reticlePosition.visible
+    ? reticlePosition.x < 0
+      ? '瞄準點在畫面左邊，向右拖動返回'
+      : reticlePosition.x > 1
+      ? '瞄準點在畫面右邊，向左拖動返回'
+      : reticlePosition.y < 0
+      ? '瞄準點在畫面上方，向下拖動返回'
+      : reticlePosition.y > 1
+      ? '瞄準點在畫面下方，向上拖動返回'
+      : '瞄準點在畫面外，請轉回第一身調整'
+    : null;
 
   // Deterministic Windage Calculation (保留用於準星輔助點與方向提示)
   const windage = useMemo(() => {
@@ -81,7 +100,7 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
 
   // 直覺瞄準方向提示
   const simpleAimHint =
-    Math.abs(windage.requiredAimXCm) < 3.5
+    isWindageAligned && Math.abs(windage.requiredAimXCm) < 3.5
       ? '直接瞄準靶心即可'
       : isWindageAligned
       ? '✓ 瞄準位置剛好，可以放箭！'
@@ -104,7 +123,8 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
     : 1.0;
 
   // 輕微晃動回饋（比原版溫和許多）
-  const jitterAmplitudePx = isDrawing && isFatigued ? 3.5 : 0;
+  // Target view already projects the actual camera sway; do not add a second shake.
+  const jitterAmplitudePx = !isTargetView && isDrawing && isFatigued ? 3.5 : 0;
   const reticleJitterX =
     jitterAmplitudePx > 0 ? Math.sin(breathSeconds * 22.0) * jitterAmplitudePx : 0;
   const reticleJitterY =
@@ -165,19 +185,19 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
           <div className="mt-1.5 pt-1.5 border-t border-stone-800/80 flex items-center gap-1.5 text-[11px]">
             <Crosshair
               className={`w-3.5 h-3.5 shrink-0 ${
-                isWindageAligned || Math.abs(windage.requiredAimXCm) < 3.5
+                isWindageAligned && !offscreenHint
                   ? 'text-emerald-400'
                   : 'text-amber-300'
               }`}
             />
             <span
               className={`font-semibold ${
-                isWindageAligned || Math.abs(windage.requiredAimXCm) < 3.5
+                isWindageAligned && !offscreenHint
                   ? 'text-emerald-300'
                   : 'text-amber-200'
               }`}
             >
-              {simpleAimHint}
+              {offscreenHint ?? simpleAimHint}
             </span>
           </div>
 
@@ -259,8 +279,16 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
         </div>
       </div>}
 
-      {/* 中央準星：簡潔清晰＋風偏參考點 */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+      {/* 特寫準星由實際瞄準方向投影；第一身仍保留中央準星。 */}
+      {reticleVisible && <div
+        data-aim-reticle
+        className="absolute pointer-events-none"
+        style={{
+          left: `${isTargetView ? reticlePosition!.x * 100 : 50}%`,
+          top: `${isTargetView ? reticlePosition!.y * 100 : 50}%`,
+          transform: 'translate(-50%, -50%)',
+        }}
+      >
         <div
           className="relative w-24 h-24 flex items-center justify-center transition-transform duration-75"
           style={{
@@ -318,7 +346,7 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
             />
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* 右下角：直覺操作提示與觸控／點擊輔助按鈕 */}
       <div className="game-action-panel absolute bottom-3 left-3 right-3 flex flex-col items-end gap-1.5 sm:bottom-20 sm:left-auto sm:right-4 max-w-[calc(100%_-_1.5rem)]">

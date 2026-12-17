@@ -7,6 +7,7 @@ import {
   CameraViewMode,
   GameState,
   WindState,
+  ReticlePosition,
 } from '../types/archery';
 import { BallisticsEngine } from '../physics/BallisticsEngine';
 import { archeryAudio } from '../audio/ArcheryAudio';
@@ -32,6 +33,7 @@ interface ArcheryCanvasProps {
   onNextArrowRequest: () => void;
   onWindChange?: (wind: WindState) => void;
   onAimOffsetChange?: (aimOffsetCm: { x: number; y: number }) => void;
+  onReticlePositionChange?: (position: ReticlePosition | null) => void;
   onThumbAngleChange?: (angleDeg: number) => void;
   mechanicsOverlayEnabled?: boolean;
   materialGhostStage?: MaterialStage | null;
@@ -72,6 +74,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
   onNextArrowRequest,
   onWindChange,
   onAimOffsetChange,
+  onReticlePositionChange,
   onThumbAngleChange,
   mechanicsOverlayEnabled = false,
   materialGhostStage = null,
@@ -247,7 +250,8 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
       },
       (aimOffsetCm) => {
         if (onAimOffsetChange) onAimOffsetChange(aimOffsetCm);
-      }
+      },
+      onReticlePositionChange
     );
     sceneRef.current = scene;
 

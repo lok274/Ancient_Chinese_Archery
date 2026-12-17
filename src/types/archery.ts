@@ -15,6 +15,13 @@ export type GameState =
 
 export type CameraViewMode = 'first_person' | 'flight_chase' | 'target_view';
 
+export interface ReticlePosition {
+  /** Screen position relative to the canvas (0 to 1 when inside the view). */
+  x: number;
+  y: number;
+  visible: boolean;
+}
+
 export interface MartialRank {
   id: string;
   title: string;          // Stage title

@@ -11,6 +11,7 @@ import {
   ShotResult,
   WindState,
   HistoricalNote,
+  ReticlePosition,
 } from './types/archery';
 import { ArcheryCanvas } from './components/ArcheryCanvas';
 import { TopRitualBar } from './components/TopRitualBar';
@@ -64,6 +65,7 @@ export default function App() {
     directionName: '東南側風',
   });
   const [aimOffsetCm, setAimOffsetCm] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [reticlePosition, setReticlePosition] = useState<ReticlePosition | null>(null);
   const [thumbAngleDeg, setThumbAngleDeg] = useState<number>(8);
 
   // Audio & Modals
@@ -428,6 +430,7 @@ export default function App() {
         onNextArrowRequest={handleNextArrow}
         onWindChange={setWindState}
         onAimOffsetChange={setAimOffsetCm}
+        onReticlePositionChange={setReticlePosition}
         onThumbAngleChange={setThumbAngleDeg}
         mechanicsOverlayEnabled={inquiryState.mechanicsOverlayEnabled}
         materialGhostStage={activeMaterialGhostStage}
@@ -489,6 +492,8 @@ export default function App() {
 
       {/* 3. Minimal Floating Aim Sight, Windage Calculation & Breath Stamina HUD */}
       <AimReticleHUD
+        cameraMode={cameraMode}
+        reticlePosition={reticlePosition}
         gameState={gameState}
         drawTension={drawTension}
         staminaPercent={staminaPercent}

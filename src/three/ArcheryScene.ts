@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { TextureGenerator } from './TextureGenerator';
 import { BallisticsEngine, ArrowFlightState, TargetCollisionPlane } from '../physics/BallisticsEngine';
-import { BowConfig, ShotResult, WindState, CameraViewMode } from '../types/archery';
+import { BowConfig, ShotResult, WindState, CameraViewMode, ReticlePosition } from '../types/archery';
+import { dragAimInTargetView, projectAimPoint } from './aimProjection';
 import { archeryAudio } from '../audio/ArcheryAudio';
 import { MechanicsDebugLayer } from './MechanicsDebugLayer';
 import { MaterialStage } from '../data/inquiry/materialTimeline';
@@ -115,6 +116,8 @@ export class ArcheryScene {
   private onStaminaUpdate?: (staminaPercent: number, isFatigued: boolean) => void;
   private onWindUpdateCallback?: (wind: WindState) => void;
   private onAimUpdateCallback?: (aimOffsetCm: { x: number; y: number }) => void;
+  private onReticleUpdateCallback?: (position: ReticlePosition | null) => void;
+  private lastReticlePosition: ReticlePosition | null = null;
 
   private clock = new THREE.Clock();
   private frameId: number = 0;
@@ -127,7 +130,8 @@ export class ArcheryScene {
     onImpact?: (result: ShotResult) => void,
     onStamina?: (staminaPercent: number, isFatigued: boolean) => void,
     onWindUpdate?: (wind: WindState) => void,
-    onAimUpdate?: (aimOffsetCm: { x: number; y: number }) => void
+    onAimUpdate?: (aimOffsetCm: { x: number; y: number }) => void,
+    onReticleUpdate?: (position: ReticlePosition | null) => void
   ) {
     this.container = container;
     this.targetDistance = initialDistance;
@@ -135,6 +139,7 @@ export class ArcheryScene {
     this.onStaminaUpdate = onStamina;
     this.onWindUpdateCallback = onWindUpdate;
     this.onAimUpdateCallback = onAimUpdate;
+    this.onReticleUpdateCallback = onReticleUpdate;
 
     this.activeBowConfig = initialBow;
     this.initRenderer();
@@ -1514,9 +1519,18 @@ export class ArcheryScene {
    * Adjusts aim point with mouse movement
    */
   public applyAimOffset(deltaX: number, deltaY: number) {
-    const sensitivity = 0.0014;
-    this.aimSway.x -= deltaX * sensitivity;
-    this.aimSway.y -= deltaY * sensitivity;
+    if (this.currentCameraMode === 'target_view') {
+      const next = dragAimInTargetView(
+        this.aimSway.x, this.aimSway.y, deltaX, deltaY,
+        this.container.clientWidth, this.container.clientHeight,
+        this.targetCollisionPlane.center.z, this.targetCamera
+      );
+      this.aimSway.set(next.yaw, next.pitch);
+    } else {
+      const sensitivity = 0.0014;
+      this.aimSway.x -= deltaX * sensitivity;
+      this.aimSway.y -= deltaY * sensitivity;
+    }
 
     // Pitch & Yaw constraints
     this.aimSway.x = Math.max(-0.55, Math.min(0.55, this.aimSway.x));
@@ -2152,6 +2166,7 @@ export class ArcheryScene {
       }
 
       this.renderer.render(this.scene, activeCam);
+      this.emitReticlePosition();
 
       // Frame pacing
       if (this.isSoftwareGl) {
@@ -2166,6 +2181,20 @@ export class ArcheryScene {
     } else {
       this.frameId = requestAnimationFrame(tick);
     }
+  }
+
+  private emitReticlePosition() {
+    if (!this.onReticleUpdateCallback) return;
+    const next = this.currentCameraMode === 'target_view'
+      ? projectAimPoint(this.camera.rotation, this.targetCollisionPlane.center.z, this.targetCamera)
+      : null;
+    const previous = this.lastReticlePosition;
+    if (next === null && previous === null) return;
+    // Avoid React updates when the projected sight has not moved visibly.
+    if (next && previous && next.visible === previous.visible &&
+      Math.abs(next.x - previous.x) < 0.0002 && Math.abs(next.y - previous.y) < 0.0002) return;
+    this.lastReticlePosition = next;
+    this.onReticleUpdateCallback(next);
   }
 
   private afterDraw(cb: () => void) {
