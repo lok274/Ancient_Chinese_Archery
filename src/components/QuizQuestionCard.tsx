@@ -63,20 +63,20 @@ export const QuizQuestionCard: React.FC<QuizQuestionCardProps> = ({
       }`}
     >
       {/* Question Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <span className="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-mono text-[10px] font-bold">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-mono text-xs sm:text-sm font-bold">
             第 {index + 1} 題
           </span>
           {attemptsCount > 0 && (
-            <span className="text-[10px] font-mono text-slate-400">
+            <span className="text-[11px] sm:text-xs font-mono text-slate-400">
               已試 {attemptsCount} 次
             </span>
           )}
         </div>
 
         {isSolved && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-300">
+          <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-emerald-300">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
             <span>✓ 正確</span>
           </span>
@@ -84,7 +84,7 @@ export const QuizQuestionCard: React.FC<QuizQuestionCardProps> = ({
       </div>
 
       {/* Question Stem */}
-      <div className="text-sm sm:text-base font-bold text-white leading-relaxed">
+      <div className="text-lg sm:text-2xl font-bold text-white leading-relaxed break-words">
         {question.stem}
       </div>
 
@@ -102,7 +102,7 @@ export const QuizQuestionCard: React.FC<QuizQuestionCardProps> = ({
               type="button"
               disabled={disabled || isSolved || isChosenWrong}
               onClick={() => handleOptionClick(optIdx)}
-              className={`w-full min-h-11 text-left p-2 sm:p-3 rounded-lg border text-xs sm:text-sm transition-all flex items-start gap-2 ${
+              className={`w-full min-h-12 text-left px-2 py-2.5 sm:p-3 rounded-lg border text-base sm:text-xl transition-all flex items-start gap-1.5 sm:gap-2 ${
                 isChosenCorrect
                   ? 'bg-emerald-500/25 border-emerald-400 text-emerald-100 font-bold cursor-default'
                   : isChosenWrong
@@ -113,7 +113,7 @@ export const QuizQuestionCard: React.FC<QuizQuestionCardProps> = ({
               }`}
             >
               <span
-                className={`w-5 h-5 rounded flex items-center justify-center font-mono text-[11px] font-bold shrink-0 mt-0.5 ${
+                className={`w-5 h-5 rounded flex items-center justify-center font-mono text-xs sm:text-sm font-bold shrink-0 mt-0.5 ${
                   isChosenCorrect
                     ? 'bg-emerald-400 text-slate-950'
                     : isChosenWrong
@@ -123,7 +123,7 @@ export const QuizQuestionCard: React.FC<QuizQuestionCardProps> = ({
               >
                 {optionLetter}
               </span>
-              <span className="leading-relaxed">{optionText}</span>
+              <span className="min-w-0 leading-relaxed break-words">{optionText}</span>
             </button>
           );
         })}
@@ -132,17 +132,17 @@ export const QuizQuestionCard: React.FC<QuizQuestionCardProps> = ({
       <button
         type="button"
         onClick={() => onHighlightSourceBlocks(question.sourceBlockRefs)}
-        className="inline-flex min-h-11 items-center gap-1.5 px-3 rounded-lg text-sm text-amber-300 hover:bg-slate-800 cursor-pointer"
+        className="inline-flex max-w-full min-h-11 items-center gap-1 sm:gap-1.5 px-1 sm:px-3 rounded-lg text-base sm:text-lg text-amber-300 hover:bg-slate-800 cursor-pointer"
       >
-        <BookOpen className="w-4 h-4" />
-        查看提示
+        <BookOpen className="w-4 h-4 shrink-0" />
+        <span>查看提示</span>
       </button>
 
       {/* Immediate Inline Feedback & Source Citation (Section 8.3) */}
       {hasAttempted && (
         <div
           role="status"
-          className={`p-3 rounded-lg border text-xs space-y-2 animate-in fade-in duration-200 ${
+          className={`p-2 sm:p-3 rounded-lg border text-base sm:text-lg space-y-2 animate-in fade-in duration-200 ${
             isSolved
               ? 'bg-emerald-950/50 border-emerald-500/50 text-emerald-100'
               : 'bg-amber-950/50 border-amber-500/60 text-amber-100'
