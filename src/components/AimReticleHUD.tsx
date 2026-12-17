@@ -258,7 +258,8 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
           </div>
 
           <div className="mt-1 text-[11px] text-stone-200">
-            {!canShoot ? '先完成本關測驗' : !isDrawing ? '準備開弓' : isFatigued ? '手痠微晃，請放箭' : isOptimalZone ? '瞄準穩定，按「放箭」' : '正在拉弓'}
+            <span className="game-pointer-instruction">{!canShoot ? '先完成本關測驗' : !isDrawing ? '準備開弓' : isFatigued ? '手痠微晃，請放箭' : isOptimalZone ? '瞄準穩定，按「放箭」' : '正在拉弓'}</span>
+            <span className="game-touch-instruction">{!canShoot ? '先完成本關測驗' : !isDrawing ? '點一下畫面拉弓' : isFatigued ? '手痠微晃，點畫面放箭' : '拖動瞄準，再點一下放箭'}</span>
           </div>
 
           <div className="relative h-2 w-full bg-stone-900/95 rounded-full border border-stone-700/75 overflow-hidden">
@@ -357,11 +358,11 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
       <div className="game-action-panel pointer-events-none fixed z-30 bottom-[calc(env(safe-area-inset-bottom)_+_0.75rem)] left-3 right-3 flex flex-col items-end gap-1.5 sm:bottom-20 sm:left-auto sm:right-4 max-w-[calc(100%_-_1.5rem)]">
         {gameState === 'idle' && (
           <div className="px-3 py-1 rounded-md bg-black/60 border border-stone-700/70 text-[11px] text-amber-100/90 shadow">
-            {canShoot ? '按「開始拉弓」→ 拖動畫面瞄準 → 按「放箭」' : '答對本關兩題後，即可開始射箭'}
+            {!canShoot ? '答對本關兩題後，即可開始射箭' : <><span className="game-pointer-instruction">按「開始拉弓」→ 拖動畫面瞄準 → 按「放箭」</span><span className="game-touch-instruction">點畫面拉弓 → 拖動瞄準 → 再點一下放箭</span></>}
           </div>
         )}
 
-        {isDrawing && <div className="px-3 py-1 rounded-md bg-black/60 border border-stone-700/70 text-[11px] text-amber-100/90">拖動畫面瞄準，對準後按「放箭」</div>}
+        {isDrawing && <div className="px-3 py-1 rounded-md bg-black/60 border border-stone-700/70 text-[11px] text-amber-100/90"><span className="game-pointer-instruction">拖動畫面瞄準，對準後按「放箭」</span><span className="game-touch-instruction">拖動後鬆手不會射箭；再點一下放箭</span></div>}
 
         {isDrawing ? (
           <button

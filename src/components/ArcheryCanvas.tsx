@@ -50,6 +50,9 @@ const GUST_LABELS = [
   '峽谷疾風突襲',
 ];
 
+const TOUCH_TAP_MAX_DISTANCE_PX = 10;
+const TOUCH_TAP_MAX_DURATION_MS = 500;
+
 function resolveWindDirectionName(angle: number): string {
   if (angle > 0.85) return '東北勁風';
   if (angle > 0.45) return '東風橫吹';
@@ -95,6 +98,15 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
   const effectiveBreathSecRef = useRef<number>(0);
   const drawAnimationTimerRef = useRef<number>(0);
   const pointerPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  // OBJ-TECH: touch taps draw/fire; aiming drags and cancelled gestures never fire.
+  const touchGestureRef = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+    startedAt: number;
+    moved: boolean;
+    action: 'draw' | 'fire';
+  } | null>(null);
   const gameStateRef = useRef<GameState>(gameState);
   gameStateRef.current = gameState;
   const canShootRef = useRef(canShoot);
@@ -103,6 +115,12 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
   inputEnabledRef.current = inputEnabled;
   const onShotCompletedRef = useRef(onShotCompleted);
   onShotCompletedRef.current = onShotCompleted;
+
+  useEffect(() => {
+    if (!inputEnabled || !canShoot || !['idle', 'drawing', 'aiming'].includes(gameState)) {
+      touchGestureRef.current = null;
+    }
+  }, [inputEnabled, canShoot, gameState]);
 
   const currentBowRef = useRef<BowConfig>(currentBow);
   currentBowRef.current = currentBow;
@@ -743,6 +761,11 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
   const onPointerDown = (e: React.PointerEvent) => {
     if (!inputEnabledRef.current) return;
     if (e.button !== 0) return; // Only primary button
+    if (e.isPrimary === false) {
+      if (e.pointerType === 'touch') touchGestureRef.current = null;
+      return;
+    }
+    if (e.pointerType === 'touch' && touchGestureRef.current) return;
     // Check if the user clicked the 3D side-range Hong Kong Heritage exhibition board while not drawing
     if (
       gameStateRef.current === 'idle' &&
@@ -763,13 +786,36 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
       // Safe fallback
     }
     pointerPosRef.current = { x: e.clientX, y: e.clientY };
-    if (e.pointerType !== 'touch' && !isDrawnReadyRef.current) startDraw();
+    if (e.pointerType === 'touch') {
+      const action = gameStateRef.current === 'idle' ? 'draw' : 'fire';
+      if (action === 'draw') {
+        if (!startDraw()) return;
+        isHoldingRef.current = false;
+        isDrawnReadyRef.current = true;
+        setGameState('aiming');
+      } else if (!['drawing', 'aiming'].includes(gameStateRef.current)) {
+        return;
+      }
+      touchGestureRef.current = {
+        pointerId: e.pointerId, x: e.clientX, y: e.clientY,
+        startedAt: performance.now(), moved: false, action,
+      };
+    } else if (!isDrawnReadyRef.current) {
+      startDraw();
+    }
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
     if (!inputEnabledRef.current || !canShootRef.current) return;
     if (!sceneRef.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
     if (!['idle', 'drawing', 'aiming'].includes(gameStateRef.current)) return;
+    if (e.pointerType === 'touch') {
+      const gesture = touchGestureRef.current;
+      if (!gesture || gesture.pointerId !== e.pointerId) return;
+      if (Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > TOUCH_TAP_MAX_DISTANCE_PX) {
+        gesture.moved = true;
+      }
+    }
     const dx = e.clientX - pointerPosRef.current.x;
     const dy = e.clientY - pointerPosRef.current.y;
     pointerPosRef.current = { x: e.clientX, y: e.clientY };
@@ -778,15 +824,31 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
+    const gesture = touchGestureRef.current;
+    if (e.pointerType === 'touch') {
+      if (!gesture || gesture.pointerId !== e.pointerId) return;
+      touchGestureRef.current = null;
+    }
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
       // Safe fallback
     }
-    if (e.pointerType !== 'touch') stopHolding();
+    if (e.pointerType === 'touch') {
+      if (
+        gesture?.action === 'fire' && !gesture.moved &&
+        Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) <= TOUCH_TAP_MAX_DISTANCE_PX &&
+        performance.now() - gesture.startedAt <= TOUCH_TAP_MAX_DURATION_MS
+      ) {
+        fireArrow();
+      }
+    } else {
+      stopHolding();
+    }
   };
 
-  const onPointerCancel = () => {
+  const onPointerCancel = (e: React.PointerEvent) => {
+    if (touchGestureRef.current?.pointerId === e.pointerId) touchGestureRef.current = null;
     if (!inputEnabledRef.current || !canShootRef.current) return;
     if (!isHoldingRef.current) return;
     isHoldingRef.current = false;
@@ -840,6 +902,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
+      onLostPointerCapture={onPointerCancel}
       tabIndex={0}
       className="absolute inset-0 w-full h-full cursor-crosshair overflow-hidden select-none touch-none focus:outline-hidden"
     />

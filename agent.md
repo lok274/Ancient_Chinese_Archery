@@ -121,6 +121,7 @@ To prevent HUD elements from cluttering the center of the screen or obstructing 
 1. **Drawing & Aiming**:
    - Hold Left Mouse Button on the 3D canvas to draw the bow (`drawProgress` from `0` to `1`).
    - Release Left Mouse Button to fire the arrow.
+   - Touch screens: tap the canvas once to draw, drag to aim, then tap again to fire. Drag release, long holds, pointer cancellation/lost capture and two-finger gestures must not fire. The existing draw/fire buttons remain available. Use `npm test` for input and mode/history regressions.
    - **Gate Lock (v2, CRITICAL)**: `ArcheryCanvas.tsx` MUST refuse to begin a draw when `gatePassed(stageId) === false`. Pointer-down on the canvas while locked is a no-op except showing a single peripheral toast (`請先完成本關卡閱讀與測驗`). Do not silently swallow the input — the student must understand why nothing happened.
 2. **Stamina & Heartbeat Pulse**:
    - Holding full draw depletes stamina (`100` → `0`).
@@ -146,7 +147,7 @@ To prevent HUD elements from cluttering the center of the screen or obstructing 
 
 ### GitHub Pages Static Deployment (`.github/workflows/deploy.yml`)
 1. **Relative Asset Paths**: `vite.config.ts` sets `base: './'` so built assets load properly under `https://<username>.github.io/<repo-name>/`.
-2. **Static API Fallback**: When deployed on GitHub Pages (where `server.ts` is not running), `App.tsx` catches `/api/archery-lore` fetch errors and seamlessly falls back to `getStaticHistoricalNote()` in `src/data/staticHistoricalNotes.ts`.
+2. **Static History**: GitHub Pages uses `createStaticHistoricalNote()` in `src/data/staticHistoricalNotes.ts` directly, without probing an unavailable API. An actual backend is opt-in via `VITE_HISTORICAL_NOTES_API` at build time (e.g. `/api/historical-notes` for Express); failed configured requests still fall back to bundled history. Never put server API keys in `VITE_*` variables.
 3. **Static Quiz Fallback**: All `src/data/inquiry/*.ts` content is bundled at build time. Gate and quiz features MUST be fully functional offline on GitHub Pages. Never fetch quiz content from `/api/*`.
 4. **CI Version Normalization**: Because AI Studio's internal mirror versions in `package.json` differ from public `registry.npmjs.org`, `.github/workflows/deploy.yml` dynamically normalizes `package.json` inside the GitHub Actions runner before running `npm install --no-package-lock --legacy-peer-deps`. Do not enable `cache: 'npm'` in `actions/setup-node@v4` because the repository uses `bun.lock` rather than `package-lock.json`.
 

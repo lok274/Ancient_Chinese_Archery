@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "node tests/game-modes.mjs && node tests/history.mjs && node tests/history.mjs --api-success && node tests/history.mjs --api-fallback && node tests/history.mjs --api-error"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",

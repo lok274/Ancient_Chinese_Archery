@@ -197,7 +197,7 @@ export default function App() {
     setIsStageGateOpen(true);
   }, [gameMode, currentRank.id]);
 
-  // Gemini API / Static Fallback Historical Notes State (unlocked when hitting target)
+  // Bundled / optional server historical notes (unlocked when hitting target)
   const [historicalNotes, setHistoricalNotes] = useState<HistoricalNote[]>([]);
   const [isFetchingNote, setIsFetchingNote] = useState<boolean>(false);
   const [noteError, setNoteError] = useState<string | null>(null);
@@ -232,7 +232,15 @@ export default function App() {
       };
 
       try {
-        const response = await fetch('/api/historical-notes', {
+        // OBJ-IDENTITY: bundled history works on static hosts without a failed API probe.
+        // A server endpoint is optional and must be explicitly configured at build time.
+        const apiEndpoint = import.meta.env?.VITE_HISTORICAL_NOTES_API?.trim();
+        if (!apiEndpoint) {
+          setHistoricalNotes((prev) => [createStaticHistoricalNote(payload), ...prev]);
+          return;
+        }
+
+        const response = await fetch(apiEndpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),

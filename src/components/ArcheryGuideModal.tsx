@@ -238,7 +238,7 @@ export const ArcheryGuideModal: React.FC<ArcheryGuideModalProps> = ({
               }`}
             >
               <ScrollText className="w-3.5 h-3.5 text-amber-400" />
-              <span>AI 奧運與史話解說</span>
+              <span>奧運與史話解說</span>
               {isFetchingNote ? (
                 <span className="inline-block w-2 h-2 rounded-full bg-amber-400 animate-ping" />
               ) : (
@@ -532,7 +532,7 @@ export const ArcheryGuideModal: React.FC<ArcheryGuideModalProps> = ({
                   <ul className="space-y-2 text-slate-300">
                     <li>
                       <strong className="text-amber-200">1. 開弓、瞄準與放箭</strong>
-                      按「開始拉弓」，再用滑鼠或手指拖動畫面瞄準，最後按「放箭」。左上角顯示風向提示，右上角顯示剩餘體力。滑鼠亦可按住畫面拉弓、拖動瞄準，再放開射箭。
+                      手機可點一下射箭場拉弓，拖動畫面瞄準，再點一下放箭；拖動後鬆手不會射箭。亦可用「開始拉弓」及「放箭」按鈕。左上角顯示風向，右上角顯示體力。滑鼠可按住畫面拉弓、拖動瞄準，再放開射箭。
                     </li>
                     <li>
                       <strong className="text-amber-200">2. 屏息凝神過響片（按住 Space 鍵）：</strong>
@@ -564,7 +564,7 @@ export const ArcheryGuideModal: React.FC<ArcheryGuideModalProps> = ({
                     <Sparkles className="w-4 h-4 text-amber-400" />
                     <div>
                       <h3 className="text-sm font-bold text-amber-200 tracking-wide">
-                        AI 奧運戰報與中華射藝史話
+                        奧運戰報與中華射藝史話
                       </h3>
                       <p className="text-[11px] text-slate-400">
                         命中靶面時即時連結中國隊奧運名場面與千年射藝歷史
@@ -581,7 +581,7 @@ export const ArcheryGuideModal: React.FC<ArcheryGuideModalProps> = ({
                     <RefreshCw
                       className={`w-3 h-3 ${isFetchingNote ? 'animate-spin text-amber-300' : ''}`}
                     />
-                    <span>{isFetchingNote ? '生成中' : '生成新篇'}</span>
+                    <span>{isFetchingNote ? '調閱中' : '調閱史話'}</span>
                   </button>
                 </div>
 
@@ -604,7 +604,7 @@ export const ArcheryGuideModal: React.FC<ArcheryGuideModalProps> = ({
                           正在調閱中國奧運射箭檔案與中華射藝史料...
                         </div>
                         <p className="text-[11px] text-slate-400">
-                          結合「{currentRank.frontierPass}」與您的實射環數生成專題解說
+                          正在載入「{currentRank.frontierPass}」的射藝史話
                         </p>
                       </div>
                     </div>
@@ -614,7 +614,7 @@ export const ArcheryGuideModal: React.FC<ArcheryGuideModalProps> = ({
                     <div className="p-3 rounded bg-red-950/50 border border-red-800/60 text-red-200 flex items-start gap-2">
                       <ShieldAlert className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
                       <div className="space-y-1">
-                        <div className="font-semibold">史話生成異常</div>
+                        <div className="font-semibold">史話暫時未能載入</div>
                         <p className="text-[11px] text-red-300/90">{noteError}</p>
                       </div>
                     </div>
@@ -696,10 +696,10 @@ export const ArcheryGuideModal: React.FC<ArcheryGuideModalProps> = ({
                         <Award className="w-7 h-7 text-amber-400 mx-auto" />
                         <div className="space-y-1">
                           <div className="text-amber-200 font-semibold">
-                            射中五色十環靶即可解鎖 AI 奧運與歷史專題解說
+                            命中靶面即可查看奧運與射藝史話
                           </div>
                           <p className="text-[11px] text-slate-400 leading-relaxed">
-                            您也可以點擊下方按鈕，立即由系統生成關於「{currentRank.frontierPass}」的中國隊奧運成就與中華射箭史故事。
+                            亦可按「調閱史話」，查看「{currentRank.frontierPass}」的中國隊奧運成就與中華射藝故事。
                           </p>
                         </div>
                         <button
