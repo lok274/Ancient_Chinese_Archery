@@ -66,11 +66,11 @@ export const QuizQuestionCard: React.FC<QuizQuestionCardProps> = ({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <span className="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-mono text-[10px] font-bold">
-            第 {index + 1} 題 · {question.objective}
+            第 {index + 1} 題
           </span>
           {attemptsCount > 0 && (
             <span className="text-[10px] font-mono text-slate-400">
-              作答次數: {attemptsCount}
+              已試 {attemptsCount} 次
             </span>
           )}
         </div>
@@ -84,7 +84,7 @@ export const QuizQuestionCard: React.FC<QuizQuestionCardProps> = ({
       </div>
 
       {/* Question Stem */}
-      <div className="text-xs sm:text-sm font-bold text-white leading-snug">
+      <div className="text-base font-bold text-white leading-relaxed">
         {question.stem}
       </div>
 
@@ -102,7 +102,7 @@ export const QuizQuestionCard: React.FC<QuizQuestionCardProps> = ({
               type="button"
               disabled={disabled || isSolved || isChosenWrong}
               onClick={() => handleOptionClick(optIdx)}
-              className={`w-full text-left p-2.5 rounded-lg border text-xs transition-all flex items-start gap-2 ${
+              className={`w-full min-h-11 text-left p-3 rounded-lg border text-sm transition-all flex items-start gap-2 ${
                 isChosenCorrect
                   ? 'bg-emerald-500/25 border-emerald-400 text-emerald-100 font-bold cursor-default'
                   : isChosenWrong
@@ -129,16 +129,26 @@ export const QuizQuestionCard: React.FC<QuizQuestionCardProps> = ({
         })}
       </div>
 
+      <button
+        type="button"
+        onClick={() => onHighlightSourceBlocks(question.sourceBlockRefs)}
+        className="inline-flex min-h-11 items-center gap-1.5 px-3 rounded-lg text-sm text-amber-300 hover:bg-slate-800 cursor-pointer"
+      >
+        <BookOpen className="w-4 h-4" />
+        查看提示
+      </button>
+
       {/* Immediate Inline Feedback & Source Citation (Section 8.3) */}
       {hasAttempted && (
         <div
+          role="status"
           className={`p-3 rounded-lg border text-xs space-y-2 animate-in fade-in duration-200 ${
             isSolved
               ? 'bg-emerald-950/50 border-emerald-500/50 text-emerald-100'
               : 'bg-amber-950/50 border-amber-500/60 text-amber-100'
           }`}
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span
               className={`inline-flex items-center gap-1 font-bold ${
                 isSolved ? 'text-emerald-300' : 'text-amber-300'
@@ -152,21 +162,10 @@ export const QuizQuestionCard: React.FC<QuizQuestionCardProps> = ({
               ) : (
                 <>
                   <AlertCircle className="w-4 h-4 text-amber-400" />
-                  <span>✗ 再想想（已灰階排除錯誤選項，請參考下方出處再試一次）</span>
+                  <span>再試一次，可以先看看提示。</span>
                 </>
               )}
             </span>
-
-            <button
-              type="button"
-              onClick={() => onHighlightSourceBlocks(question.sourceBlockRefs)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-amber-400/60 text-amber-300 font-bold text-[11px] cursor-pointer shrink-0 transition-colors"
-            >
-              <BookOpen className="w-3 h-3" />
-              <span>
-                查看資料出處（段落 {question.sourceBlockRefs.map((i) => i + 1).join('、')}）
-              </span>
-            </button>
           </div>
 
           <p className="leading-relaxed text-slate-200">{question.explanation}</p>

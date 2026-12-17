@@ -117,7 +117,7 @@ export const MARTIAL_RANKS: MartialRank[] = [
     frontierPass: '北京奧林匹克公園射箭場',
     frontierRegion: '2008 北京奧運會 · 張娟娟奪得中國射箭奧運歷史首金福地',
     description:
-      '重返 2008 北京奧運主賽場！風勢平緩、靶面較大，按住滑鼠瞄準靶心、放開即可射出，輕鬆掌握基本射箭手感。',
+      '重返 2008 北京奧運主賽場！風勢平緩、靶面較大，按「開始拉弓」、拖動畫面瞄準，再按「放箭」，掌握基本射箭手感。',
     targetDistance: 30,
     windRange: [0.0, 0.7],
     qualifyScore: 32, // 平均每箭約 5.3 環即可過關

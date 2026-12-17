@@ -529,6 +529,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
   // Launch the arrow
   const fireArrow = useCallback(() => {
     if (!sceneRef.current) return;
+    if (!isHoldingRef.current && !isDrawnReadyRef.current) return;
 
     if (gustRef.current.midDrawTimerId !== null) {
       window.clearTimeout(gustRef.current.midDrawTimerId);
@@ -674,7 +675,15 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
 
   // Window event listeners for UI buttons, manual thumb-grip controls & Deep Breath button
   useEffect(() => {
-    const onUiDraw = () => startDraw();
+    const onUiDraw = () => {
+      if (gameStateRef.current !== 'idle') return;
+      startDraw();
+      if (isHoldingRef.current) {
+        isHoldingRef.current = false;
+        isDrawnReadyRef.current = true;
+        setGameState('aiming');
+      }
+    };
     const onUiFire = () => fireArrow();
     const onUiThumbAdjust = (e: Event) => {
       const custom = e as CustomEvent<{ delta?: number; exact?: number }>;
@@ -711,7 +720,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
       window.removeEventListener('reset-thumb-grip', onResetThumbGrip);
       window.removeEventListener('ui_set_deep_breath', onUiDeepBreath);
     };
-  }, [startDraw, fireArrow, adjustThumbGripAngle, setDeepBreathActive]);
+  }, [startDraw, fireArrow, adjustThumbGripAngle, setDeepBreathActive, setGameState]);
 
   // Mouse & Touch events
   const onPointerDown = (e: React.PointerEvent) => {
@@ -735,13 +744,14 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
       // Safe fallback
     }
     pointerPosRef.current = { x: e.clientX, y: e.clientY };
-    startDraw();
+    if (e.pointerType !== 'touch' && !isDrawnReadyRef.current) startDraw();
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
-    if (!sceneRef.current) return;
-    const dx = e.movementX ?? (e.clientX - pointerPosRef.current.x);
-    const dy = e.movementY ?? (e.clientY - pointerPosRef.current.y);
+    if (!sceneRef.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    if (!['idle', 'drawing', 'aiming'].includes(gameStateRef.current)) return;
+    const dx = e.clientX - pointerPosRef.current.x;
+    const dy = e.clientY - pointerPosRef.current.y;
     pointerPosRef.current = { x: e.clientX, y: e.clientY };
 
     sceneRef.current.applyAimOffset(dx, dy);
@@ -753,7 +763,14 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
     } catch {
       // Safe fallback
     }
-    stopHolding();
+    if (e.pointerType !== 'touch') stopHolding();
+  };
+
+  const onPointerCancel = () => {
+    if (!isHoldingRef.current) return;
+    isHoldingRef.current = false;
+    isDrawnReadyRef.current = true;
+    setGameState('aiming');
   };
 
   // Keyboard shortcuts:
@@ -799,6 +816,7 @@ export const ArcheryCanvas: React.FC<ArcheryCanvasProps> = ({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
       tabIndex={0}
       className="absolute inset-0 w-full h-full cursor-crosshair overflow-hidden select-none touch-none focus:outline-hidden"
     />

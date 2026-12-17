@@ -31,7 +31,7 @@ export const ShotScoreBanner: React.FC<ShotScoreBannerProps> = ({
   onOpenHistoricalNotes,
   onNextArrow,
 }) => {
-  const [showTechCard, setShowTechCard] = useState<boolean>(true);
+  const [showTechCard, setShowTechCard] = useState<boolean>(false);
 
   if (!result) return null;
 
@@ -43,7 +43,7 @@ export const ShotScoreBanner: React.FC<ShotScoreBannerProps> = ({
     SPORTS_TECH_CASES[(Math.max(1, arrowIndex) - 1) % SPORTS_TECH_CASES.length];
 
   return (
-    <div className="fixed top-14 right-4 z-30 pointer-events-none flex flex-col items-end gap-2 max-w-sm">
+    <div className="game-score-panel fixed bottom-3 left-3 right-3 sm:bottom-auto sm:left-auto sm:right-4 sm:top-[var(--game-hud-top)] sm:w-[min(20rem,40vw)] z-30 pointer-events-none flex flex-col items-end gap-2 max-h-[calc(100dvh_-_var(--game-header-height)_-_32px)] overflow-y-auto">
       {/* Primary Shot Telemetry Card */}
       <div
         className={`pointer-events-auto px-3.5 py-2.5 rounded-lg shadow-2xl border flex flex-col gap-2 backdrop-blur-md transition-all animate-in fade-in duration-150 w-full ${
@@ -73,9 +73,9 @@ export const ShotScoreBanner: React.FC<ShotScoreBannerProps> = ({
           <span>飛行 {result.flightTime.toFixed(2)}s</span>
           <span className="text-stone-600">·</span>
           <span>
-            {result.distanceFromCenter > 50
+            {!isHit
               ? '脫靶'
-              : `偏心 ${(result.distanceFromCenter * 100).toFixed(1)}cm`}
+              : `距靶心 ${(result.distanceFromCenter * 100).toFixed(1)}cm`}
           </span>
           <span className="text-stone-600">·</span>
           <span>風速 {result.windSpeed.toFixed(1)}m/s</span>
@@ -91,13 +91,13 @@ export const ShotScoreBanner: React.FC<ShotScoreBannerProps> = ({
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center justify-between gap-2 pt-1">
-          <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-1.5">
             {isHit && (
               <button
                 type="button"
                 onClick={onOpenHistoricalNotes}
-                className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-amber-200 bg-amber-900/60 hover:bg-amber-800/80 border border-amber-500/50 rounded transition-all cursor-pointer whitespace-nowrap"
+                className="flex min-h-10 items-center gap-1 px-2 py-1 text-[11px] font-medium text-amber-200 bg-amber-900/60 hover:bg-amber-800/80 border border-amber-500/50 rounded transition-all cursor-pointer whitespace-nowrap"
               >
                 <ScrollText className="w-3 h-3 text-amber-400" />
                 <span>{isFetchingNote ? '調閱中...' : '奧運與史話'}</span>
@@ -106,8 +106,9 @@ export const ShotScoreBanner: React.FC<ShotScoreBannerProps> = ({
 
             <button
               type="button"
+              aria-expanded={showTechCard}
               onClick={() => setShowTechCard((prev) => !prev)}
-              className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-sky-200 bg-slate-900 hover:bg-slate-800 border border-sky-500/40 rounded transition-all cursor-pointer whitespace-nowrap"
+              className="flex min-h-10 items-center gap-1 px-2 py-1 text-[11px] font-medium text-sky-200 bg-slate-900 hover:bg-slate-800 border border-sky-500/40 rounded transition-all cursor-pointer whitespace-nowrap"
             >
               <Cpu className="w-3 h-3 text-sky-400" />
               <span>體育科研卡</span>
@@ -121,7 +122,7 @@ export const ShotScoreBanner: React.FC<ShotScoreBannerProps> = ({
 
           <button
             onClick={onNextArrow}
-            className="px-3 py-1 text-xs font-bold text-amber-950 bg-amber-400 hover:bg-amber-300 rounded transition-all cursor-pointer whitespace-nowrap"
+            className="min-h-11 px-3 py-1 text-xs font-bold text-amber-950 bg-amber-400 hover:bg-amber-300 rounded transition-all cursor-pointer whitespace-nowrap"
           >
             {arrowIndex < totalArrows ? `第 ${arrowIndex + 1} 箭 [Space]` : '完賽結算'}
           </button>
@@ -136,7 +137,7 @@ export const ShotScoreBanner: React.FC<ShotScoreBannerProps> = ({
               {techCase.methodTag}
             </span>
             <span className="text-[10px] font-mono text-slate-400">
-              國家隊科研支援 〔OBJ-TECH〕
+              國家隊科研支援
             </span>
           </div>
           <div className="font-bold text-amber-300 text-xs">{techCase.headline}</div>

@@ -270,15 +270,16 @@ export default function App() {
   // Handle Shot Impact
   const handleShotCompleted = useCallback(
     (result: ShotResult) => {
-      setLastShotResult(result);
-      setShotResults((prev) => [...prev, result]);
+      const indexedResult = { ...result, arrowIndex: currentArrowIndex + 1 };
+      setLastShotResult(indexedResult);
+      setShotResults((prev) => [...prev, indexedResult]);
       incrementOverlayShotCount();
 
       if (result.score > 0) {
-        fetchHistoricalNoteForHit(result);
+        fetchHistoricalNoteForHit(indexedResult);
       }
     },
-    [fetchHistoricalNoteForHit, incrementOverlayShotCount]
+    [currentArrowIndex, fetchHistoricalNoteForHit, incrementOverlayShotCount]
   );
 
   // Handle Next Arrow or Exam Conclusion
@@ -667,6 +668,7 @@ export default function App() {
 
       {/* 12. v2 Knowledge-Gated Inquiry Modal / Peripheral Drawer (Read -> Quiz -> Pass) */}
       <StageGateModal
+        key={`${activeGateStageId}-${isStageGateOpen}`}
         isOpen={isStageGateOpen && !isInteractionLocked}
         stageId={activeGateStageId}
         stageTitle={activeGateRankTitle}

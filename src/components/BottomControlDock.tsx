@@ -41,12 +41,12 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
   isStageGatePassed,
   disabled = false,
 }) => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
 
   return (
     <div
-      className={`absolute bottom-3 left-1/2 -translate-x-1/2 z-20 w-auto max-w-[94vw] flex flex-col items-center transition-all duration-200 ${
+      className={`game-control-dock absolute bottom-32 sm:bottom-3 left-1/2 -translate-x-1/2 z-20 w-[94vw] sm:w-auto max-w-[94vw] flex flex-col items-center transition-all duration-200 ${
         disabled
           ? 'opacity-0 translate-y-3 pointer-events-none'
           : 'opacity-100 translate-y-0 pointer-events-auto'
@@ -55,7 +55,7 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
       {/* 收合／展開按鈕 */}
       <button
         onClick={() => setIsCollapsed(!isCollapsed)}
-        className="flex items-center gap-1 px-3 py-0.5 mb-1 text-[11px] font-medium text-amber-200/90 bg-stone-950/80 hover:bg-stone-800 border border-stone-700/70 rounded-t shadow-sm transition-all cursor-pointer whitespace-nowrap"
+        className="flex min-h-10 items-center gap-1 px-3 py-1 mb-1 text-xs font-medium text-amber-200/90 bg-stone-950/80 hover:bg-stone-800 border border-stone-700/70 rounded-t shadow-sm transition-all cursor-pointer whitespace-nowrap"
         aria-label={isCollapsed ? '展開控制欄' : '收起控制欄'}
       >
         {isCollapsed ? (
@@ -73,7 +73,7 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
 
       {/* 精簡單列控制欄 */}
       {!isCollapsed && (
-        <div className="relative px-3.5 py-2 bg-stone-950/85 backdrop-blur-xs border border-stone-800/85 rounded-lg shadow-xl text-stone-200">
+        <div className="relative max-w-full max-h-[45vh] overflow-y-auto px-3.5 py-2 bg-stone-950/85 backdrop-blur-xs border border-stone-800/85 rounded-lg shadow-xl text-stone-200">
           <div className="flex flex-wrap items-center justify-center gap-2.5">
             {/* 1. 關卡選擇（無鎖定） */}
             <div className="flex items-center gap-1.5">
@@ -88,7 +88,7 @@ export const BottomControlDock: React.FC<BottomControlDockProps> = ({
                   if (r) onSelectRank(r);
                 }}
                 disabled={disabled}
-                className="px-2 py-1 text-xs bg-stone-900 border border-stone-700 rounded text-amber-100 hover:border-amber-600 focus:outline-hidden focus:border-amber-500 transition-colors cursor-pointer"
+                className="min-h-10 min-w-0 max-w-full px-2 py-1 text-xs bg-stone-900 border border-stone-700 rounded text-amber-100 hover:border-amber-600 focus:outline-hidden focus:border-amber-500 transition-colors cursor-pointer"
               >
                 {MARTIAL_RANKS.map((r) => {
                   const quizDone = isStageGatePassed(r.id);

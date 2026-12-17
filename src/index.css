@@ -4,6 +4,8 @@
   :root {
     --font-serif: "Noto Serif TC", "Songti SC", "SimSun", "Cinzel", serif;
     --font-mono: "JetBrains Mono", monospace;
+    --game-header-height: 7rem;
+    --game-hud-top: calc(var(--game-header-height) + 0.75rem);
   }
   
   body {
@@ -12,6 +14,12 @@
     background-color: #121415;
     color: #e2e8f0;
     font-family: var(--font-serif);
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --game-header-height: 4rem;
   }
 }
 

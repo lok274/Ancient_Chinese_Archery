@@ -531,8 +531,8 @@ export const ArcheryGuideModal: React.FC<ArcheryGuideModalProps> = ({
                   </h3>
                   <ul className="space-y-2 text-slate-300">
                     <li>
-                      <strong className="text-amber-200">1. 開弓與瞄準（長按滑鼠左鍵）：</strong>
-                      通過關卡知識准入後，按住滑鼠左鍵開弓並移動滑鼠對準五色十環靶心。左上角儀表會即時計算當前風速下的「逆風修正量（cm）」與「仰角」。
+                      <strong className="text-amber-200">1. 開弓、瞄準與放箭</strong>
+                      按「開始拉弓」，再用滑鼠或手指拖動畫面瞄準，最後按「放箭」。左上角顯示風向提示，右上角顯示剩餘體力。滑鼠亦可按住畫面拉弓、拖動瞄準，再放開射箭。
                     </li>
                     <li>
                       <strong className="text-amber-200">2. 屏息凝神過響片（按住 Space 鍵）：</strong>

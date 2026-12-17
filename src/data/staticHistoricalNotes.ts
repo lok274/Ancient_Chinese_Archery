@@ -84,7 +84,10 @@ export function createStaticHistoricalNote(params: {
   const pool =
     VENUE_STATIC_NOTES[params.frontierPass] ||
     VENUE_STATIC_NOTES['北京奧林匹克公園射箭場'];
-  const template = pool[(params.arrowIndex - 1) % pool.length];
+  const arrowIndex = Number.isFinite(params.arrowIndex)
+    ? Math.max(1, Math.trunc(params.arrowIndex))
+    : 1;
+  const template = pool[(arrowIndex - 1) % pool.length];
 
   return {
     id: `static-note-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -97,8 +100,8 @@ export function createStaticHistoricalNote(params: {
     score: params.score,
     timeOfDay: params.timeOfDay,
     windName: params.windName,
-    arrowIndex: params.arrowIndex,
-    headline: `${template.headline}（第${params.arrowIndex}箭 · ${params.score}環）`,
+    arrowIndex,
+    headline: `${template.headline}（第${arrowIndex}箭 · ${params.score}環）`,
     dynastyEra: template.dynastyEra,
     passGeographyAndHistory: template.passGeographyAndHistory,
     archeryTacticalInsight: template.archeryTacticalInsight,

@@ -58,9 +58,16 @@ function loadInitialGates(): { gates: Record<string, StageGate>; storageWarning:
     for (const stageId of Object.keys(STAGE_QUIZ_BANK)) {
       const saved = parsed[stageId];
       if (saved && typeof saved === 'object') {
+        const questionIds = STAGE_QUIZ_BANK[stageId].questions.map((q) => q.id);
+        const solvedQuestionIds = saved.state === 'passed'
+          ? questionIds
+          : questionIds.filter((id) =>
+              Array.isArray(saved.solvedQuestionIds) && saved.solvedQuestionIds.includes(id)
+            );
+        const allSolved = questionIds.every((id) => solvedQuestionIds.includes(id));
         merged[stageId] = {
           stageId,
-          state: saved.state === 'passed' ? 'passed' : 'read',
+          state: allSolved ? 'passed' : 'read',
           sourceScrollPct:
             typeof saved.sourceScrollPct === 'number'
               ? Math.max(0, Math.min(1, saved.sourceScrollPct))
@@ -69,9 +76,7 @@ function loadInitialGates(): { gates: Record<string, StageGate>; storageWarning:
             typeof saved.sourceDwellMs === 'number' ? Math.max(0, saved.sourceDwellMs) : 0,
           attempts:
             saved.attempts && typeof saved.attempts === 'object' ? saved.attempts : {},
-          solvedQuestionIds: Array.isArray(saved.solvedQuestionIds)
-            ? saved.solvedQuestionIds
-            : [],
+          solvedQuestionIds,
           passedAt: typeof saved.passedAt === 'number' ? saved.passedAt : undefined,
         };
       }

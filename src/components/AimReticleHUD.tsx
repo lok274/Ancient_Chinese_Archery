@@ -82,7 +82,7 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
   // 直覺瞄準方向提示
   const simpleAimHint =
     Math.abs(windage.requiredAimXCm) < 3.5
-      ? '直接瞄準紅心即可'
+      ? '直接瞄準靶心即可'
       : isWindageAligned
       ? '✓ 瞄準位置剛好，可以放箭！'
       : horizontalAimErrorCm > 0
@@ -113,21 +113,21 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
   return (
     <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
       {/* 左上角：簡潔風向與瞄準提示卡 */}
-      <div className="absolute top-14 left-4 flex flex-col gap-1.5 w-60 sm:w-64">
+      <div className="game-wind-panel absolute top-[var(--game-hud-top)] left-3 flex flex-col gap-1.5 w-[calc(50%_-_1rem)] sm:w-64 sm:left-4">
         <div
-          className={`px-3 py-2 bg-black/55 backdrop-blur-xs border rounded-lg text-amber-50 shadow-md transition-colors duration-200 ${
+          className={`px-2 sm:px-3 py-2 bg-black/55 backdrop-blur-xs border rounded-lg text-amber-50 shadow-md transition-colors duration-200 ${
             windState.isGusting ? 'border-amber-400/80' : 'border-stone-700/70'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <Wind
-                className={`w-4 h-4 ${
+                className={`hidden sm:block w-4 h-4 ${
                   windState.isGusting ? 'text-amber-400' : 'text-cyan-400'
                 }`}
               />
-              <span className="text-xs font-bold text-amber-200">{windLevelLabel}</span>
-              <span className="text-[11px] text-stone-300">({windState.directionName})</span>
+              <span className="text-xs font-bold text-amber-200 whitespace-nowrap">{windLevelLabel}</span>
+              <span className="hidden sm:inline text-[11px] text-stone-300">({windState.directionName})</span>
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -204,7 +204,7 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
       </div>
 
       {/* 右上角：簡潔蓄力與穩定度狀態條 */}
-      <div className="absolute top-14 right-4 flex flex-col gap-1.5 w-52 sm:w-56">
+      {(gameState === 'idle' || isDrawing) && <div className="game-stamina-panel absolute top-[var(--game-hud-top)] right-3 flex flex-col gap-1.5 w-[calc(50%_-_1rem)] sm:w-56 sm:right-4">
         <div
           className={`px-3 py-2 rounded-lg bg-black/55 backdrop-blur-xs border shadow-md transition-colors duration-200 ${
             isFatigued
@@ -226,18 +226,16 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
                 }`}
               />
               <span>
-                {!isDrawing
-                  ? '準備開弓'
-                  : isFatigued
-                  ? '手痠微晃 · 快放箭！'
-                  : isOptimalZone
-                  ? '瞄準穩定 · 放開射箭'
-                  : '拉弓蓄力中...'}
+                剩餘體力
               </span>
             </span>
             <span className="font-mono text-[10px] text-stone-300">
               {isDrawing ? `${Math.round(clampedStamina * 100)}%` : '100%'}
             </span>
+          </div>
+
+          <div className="mt-1 text-[11px] text-stone-200">
+            {!isDrawing ? '準備開弓' : isFatigued ? '手痠微晃，請放箭' : isOptimalZone ? '瞄準穩定，按「放箭」' : '正在拉弓'}
           </div>
 
           <div className="relative h-2 w-full bg-stone-900/95 rounded-full border border-stone-700/75 overflow-hidden">
@@ -259,7 +257,7 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
             </div>
           )}
         </div>
-      </div>
+      </div>}
 
       {/* 中央準星：簡潔清晰＋風偏參考點 */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -323,29 +321,31 @@ export const AimReticleHUD: React.FC<AimReticleHUDProps> = ({
       </div>
 
       {/* 右下角：直覺操作提示與觸控／點擊輔助按鈕 */}
-      <div className="absolute bottom-18 right-4 flex flex-col items-end gap-1.5">
+      <div className="game-action-panel absolute bottom-3 left-3 right-3 flex flex-col items-end gap-1.5 sm:bottom-20 sm:left-auto sm:right-4 max-w-[calc(100%_-_1.5rem)]">
         {gameState === 'idle' && (
           <div className="px-3 py-1 rounded-md bg-black/60 border border-stone-700/70 text-[11px] text-amber-100/90 shadow">
-            按住滑鼠左鍵瞄準靶心，放開即可射箭
+            按「開始拉弓」→ 拖動畫面瞄準 → 按「放箭」
           </div>
         )}
+
+        {isDrawing && <div className="px-3 py-1 rounded-md bg-black/60 border border-stone-700/70 text-[11px] text-amber-100/90">拖動畫面瞄準，對準後按「放箭」</div>}
 
         {isDrawing ? (
           <button
             onClick={onActionClick}
-            className={`px-4 py-2 text-xs font-bold rounded-lg shadow-lg transition-all active:scale-95 cursor-pointer pointer-events-auto border whitespace-nowrap ${
+            className={`min-h-11 px-5 py-2 text-sm font-bold rounded-lg shadow-lg transition-all active:scale-95 cursor-pointer pointer-events-auto border whitespace-nowrap ${
               isOptimalZone
                 ? 'text-emerald-950 bg-emerald-400 hover:bg-emerald-300 border-emerald-200'
                 : 'text-amber-950 bg-amber-400 hover:bg-amber-300 border-amber-300'
             }`}
           >
-            {isOptimalZone ? '瞄準完成 · 放箭！' : '放箭射出'}
+            放箭
           </button>
         ) : (
           gameState === 'idle' && (
             <button
               onClick={onActionClick}
-              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-amber-100 bg-amber-800/85 hover:bg-amber-700 border border-amber-500/75 rounded-lg shadow-lg transition-all active:scale-95 cursor-pointer pointer-events-auto whitespace-nowrap"
+              className="flex min-h-11 items-center gap-1.5 px-5 py-2 text-sm font-bold text-amber-100 bg-amber-800/85 hover:bg-amber-700 border border-amber-500/75 rounded-lg shadow-lg transition-all active:scale-95 cursor-pointer pointer-events-auto whitespace-nowrap"
             >
               <ArrowUpCircle className="w-4 h-4 text-amber-300" />
               <span>開始拉弓</span>

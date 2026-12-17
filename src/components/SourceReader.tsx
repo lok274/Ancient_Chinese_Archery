@@ -11,7 +11,7 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import { BookOpen, CheckCircle2, Clock, ScrollText, Quote, Sparkles } from 'lucide-react';
+import { BookOpen, Clock, ScrollText, Quote, Sparkles } from 'lucide-react';
 import { QuizSource } from '../data/inquiry/stageQuizBank';
 import { StageGate, REQUIRED_SCROLL_PCT, REQUIRED_DWELL_MS } from '../state/useGateProgress';
 
@@ -137,25 +137,16 @@ export const SourceReader: React.FC<SourceReaderProps> = ({
           <BookOpen className="w-4 h-4 text-amber-400 shrink-0" />
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold">
-                {source.objective}
-              </span>
               <span className="text-[11px] text-slate-400 flex items-center gap-1">
                 <Clock className="w-3 h-3 text-sky-400" />
-                建議閱讀時間：約 {source.estimatedReadSeconds} 秒（可直接於右側作答）
+                小提示 · 可以邊看邊答
               </span>
             </div>
-            <h3 className="text-xs sm:text-sm font-bold text-white mt-0.5">{source.title}</h3>
           </div>
         </div>
 
         {/* Visual Completion Signal (Section 8.2: ✓ 資料已閱讀) */}
-        {isReadOrPassed ? (
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-md bg-emerald-950/90 border border-emerald-400/70 text-emerald-300 text-xs font-bold shadow-sm">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-            <span>✓ 可直接於右側作答</span>
-          </div>
-        ) : (
+        {!isReadOrPassed && (
           <div className="flex items-center gap-2 text-[11px] font-mono bg-slate-950 px-2.5 py-1 rounded border border-slate-800 text-slate-300">
             <span className={isScrollMet ? 'text-emerald-400 font-bold' : 'text-amber-300'}>
               {isScrollMet ? '✓ 捲動 100%' : `捲動進度 ${scrollPctDisplay}%`}
@@ -173,7 +164,7 @@ export const SourceReader: React.FC<SourceReaderProps> = ({
       {/* Scrollable Reading Blocks Container */}
       <div
         ref={scrollContainerRef}
-        className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-xs sm:text-sm leading-relaxed select-text"
+        className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-base leading-relaxed select-text"
       >
         {source.blocks.map((block, idx) => {
           const isHighlighted = highlightedBlockIndices.includes(idx);
@@ -224,7 +215,7 @@ export const SourceReader: React.FC<SourceReaderProps> = ({
                     <ScrollText className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                     <span>{block.label}</span>
                   </div>
-                  <p className="text-slate-200 text-xs leading-relaxed">{block.value}</p>
+                  <p className="text-slate-200 leading-relaxed">{block.value}</p>
                 </div>
               )}
 
@@ -257,7 +248,7 @@ export const SourceReader: React.FC<SourceReaderProps> = ({
         >
           {isReadOrPassed ? (
             <div className="font-bold text-emerald-300">
-              ✓ 已完成史料與科研文獻細讀，請於右側面板作答選擇題！
+              選一個答案，答錯也可以再試。
             </div>
           ) : isScrollMet ? (
             <div className="space-y-1.5">

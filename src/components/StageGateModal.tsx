@@ -12,7 +12,7 @@
  *   and deliberate `返回射箭場` button.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Lock,
   Unlock,
@@ -77,6 +77,14 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
   const [highlightedBlocks, setHighlightedBlocks] = useState<number[]>([]);
   const [activeRightMode, setActiveRightMode] = useState<'quiz' | 'annotation'>('quiz');
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [openedAsReview] = useState(gate.state === 'passed');
+  const completionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isOpen && gate.state === 'passed') {
+      completionRef.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [isOpen, gate.state]);
 
   if (!isOpen) return null;
 
@@ -89,9 +97,8 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
   const isPassed = gate.state === 'passed';
   const isOptionalHeritageQuiz = stageId === 'heritage-hk';
 
-  // Section 5 Rule: Once a stage gate is passed (or if it's the optional heritage-hk quiz),
-  // it renders as a peripheral right-side drawer instead of a centred modal.
-  const renderAsPeripheralDrawer = isPassed || isOptionalHeritageQuiz;
+  // Keep the completion message in place. Reopening a completed challenge uses the review drawer.
+  const renderAsPeripheralDrawer = openedAsReview || isOptionalHeritageQuiz;
 
   const aiPromptTemplate = `請根據以下可查證史料，為「${stageTitle}」撰寫一段 100 字以內的客觀射藝解說：\n1. 引用《考工記》或奧運官方紀錄中的具體事實；\n2. 說明內地與香港射藝文化或科研發展的關聯；\n3. 嚴禁誇大或虛構數據。`;
 
@@ -117,10 +124,10 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
         }
       >
         {/* Top Modal / Drawer Header */}
-        <div className="px-5 py-3.5 bg-gradient-to-r from-red-950/80 via-slate-950 to-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2.5">
+        <div className="px-4 py-3 bg-gradient-to-r from-red-950/80 via-slate-950 to-slate-950 border-b border-slate-800 flex items-start justify-between gap-2 shrink-0">
+          <div className="flex flex-1 min-w-0 items-center gap-2.5">
             <div
-              className={`p-2 rounded-lg border ${
+              className={`hidden sm:block p-2 rounded-lg border ${
                 isPassed
                   ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
                   : 'bg-amber-500/20 border-amber-400/50 text-amber-300'
@@ -132,10 +139,10 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-mono text-amber-400 font-bold tracking-wider">
                   {isOptionalHeritageQuiz
-                    ? '8.5 香港射藝選修測驗 〔OBJ-HK〕'
+                    ? '香港射藝小挑戰'
                     : renderAsPeripheralDrawer
-                    ? '側欄重溫與史料標註工作紙（不遮擋中央準星）'
-                    : '本關知識小挑戰 · 邊看史料邊答題'}
+                    ? '重溫小挑戰'
+                    : '知識小挑戰 · 每關兩題'}
                 </span>
                 <span
                   className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -159,8 +166,8 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {isPassed && !isOptionalHeritageQuiz && (
+          <div className="flex items-center gap-2 shrink-0">
+            {openedAsReview && !isOptionalHeritageQuiz && (
               <div className="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-800 text-xs">
                 <button
                   type="button"
@@ -171,7 +178,7 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  准入測驗 ({solvedCount}/{totalQuestions})
+                  小挑戰 ({solvedCount}/{totalQuestions})
                 </button>
                 <button
                   type="button"
@@ -183,7 +190,7 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
                   }`}
                 >
                   <Tag className="w-3 h-3" />
-                  <span>8.9 史料標註</span>
+                  <span>延伸閱讀</span>
                 </button>
               </div>
             )}
@@ -192,7 +199,7 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
               type="button"
               onClick={onClose}
               className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-              title={isPassed ? '關閉側欄返回射箭場' : '關閉並返回射箭場'}
+              title={renderAsPeripheralDrawer ? '關閉側欄返回射箭場' : '關閉並返回射箭場'}
             >
               <X className="w-5 h-5" />
             </button>
@@ -228,7 +235,7 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
             className={
               renderAsPeripheralDrawer
                 ? 'h-[45%] shrink-0 overflow-hidden'
-                : 'w-full md:w-[60%] h-1/2 md:h-full overflow-hidden'
+                : 'w-full md:w-1/2 h-[35%] md:h-full overflow-hidden'
             }
           >
             <SourceReader
@@ -244,7 +251,7 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
             className={
               renderAsPeripheralDrawer
                 ? 'flex-1 flex flex-col bg-slate-900 overflow-hidden'
-                : 'w-full md:w-[40%] h-1/2 md:h-full flex flex-col bg-slate-900 overflow-hidden'
+                : 'w-full md:w-1/2 flex-1 md:h-full flex flex-col bg-slate-900 overflow-hidden'
             }
           >
             {activeRightMode === 'quiz' ? (
@@ -287,7 +294,7 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
                     </span>
                   ) : (
                     <span className="text-[11px] text-emerald-300 font-bold">
-                      ✓ 作答已開啟（請點選各題正確選項）
+                      可以邊看提示邊答
                     </span>
                   )}
                 </div>
@@ -300,14 +307,14 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
                 >
                   {/* Passing Banner (Section 8.3: 本關卡准入已解鎖 + 進入射箭場) */}
                   {isPassed && (
-                    <div className="p-4 rounded-xl bg-gradient-to-r from-emerald-950/90 via-teal-950/80 to-slate-900 border-2 border-emerald-400 shadow-xl space-y-3 animate-in zoom-in-95 duration-200">
+                    <div ref={completionRef} className="p-4 rounded-xl bg-gradient-to-r from-emerald-950/90 via-teal-950/80 to-slate-900 border-2 border-emerald-400 shadow-xl space-y-3 animate-in zoom-in-95 duration-200">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 text-emerald-300 font-bold text-sm">
                           <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                           <span>
                             {isOptionalHeritageQuiz
                               ? '恭喜獲頒「香港射藝探究徽章」！'
-                              : '本關卡准入已解鎖'}
+                              : '兩題都答對了！'}
                           </span>
                         </div>
                         {isOptionalHeritageQuiz && (
@@ -320,14 +327,14 @@ export const StageGateModal: React.FC<StageGateModalProps> = ({
                       <p className="text-xs text-slate-200 leading-relaxed">
                         {isOptionalHeritageQuiz
                           ? '你已完成香港與內地同源射藝文化的選修探究測驗！徽章將顯示於完賽結算公報中。'
-                          : '你已完成本關卡所有史料選擇題！點擊下方按鈕返回射箭場繼續體驗。'}
+                          : '已完成本關小挑戰，可以繼續射箭。'}
                       </p>
                       <button
                         type="button"
                         onClick={onClose}
                         className="w-full py-2.5 px-4 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer transition-transform active:scale-98"
                       >
-                        <span>進入射箭場</span>
+                        <span>返回射箭場</span>
                         <ArrowRight className="w-4 h-4" />
                       </button>
                     </div>
