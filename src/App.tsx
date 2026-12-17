@@ -28,7 +28,7 @@ import { RelayHandoffModal } from './components/RelayHandoffModal';
 import { HKHeritagePanel } from './components/HKHeritagePanel';
 import { StageGateModal } from './components/StageGateModal';
 import { GameModeSelector } from './components/GameModeSelector';
-import { canShootInMode, isShotInProgress } from './state/gameMode';
+import { canShootInMode, isShotInProgress, canChangeGameMode } from './state/gameMode';
 import { MATERIAL_TIMELINE_STAGES } from './data/inquiry/materialTimeline';
 import { useInquiryProgress } from './state/useInquiryProgress';
 import { useGateProgress } from './state/useGateProgress';
@@ -134,10 +134,7 @@ export default function App() {
   const isInteractionLocked =
     drawTension > 0.01 ||
     staminaPercent * 100 < 30 ||
-    gameState === 'drawing' ||
-    gameState === 'aiming' ||
-    gameState === 'released' ||
-    gameState === 'flight';
+    isShotInProgress(gameState);
 
   const [queuedModal, setQueuedModal] = useState<QueuedModalRequest | null>(null);
   const [lockHintVisible, setLockHintVisible] = useState<boolean>(false);
@@ -315,11 +312,11 @@ export default function App() {
   }, []);
 
   const handleRequestModeChange = useCallback(() => {
-    if (!isShotInProgress(gameState)) setIsModePickerOpen(true);
-  }, [gameState]);
+    if (canChangeGameMode(gameMode, gameState)) setIsModePickerOpen(true);
+  }, [gameMode, gameState]);
 
   const handleChooseMode = useCallback((mode: GameMode) => {
-    if (isShotInProgress(gameState)) return;
+    if (!canChangeGameMode(gameMode, gameState)) return;
     if (mode !== gameMode) {
       handleResetRound();
       setShowGuide(false);
@@ -478,7 +475,7 @@ export default function App() {
       <TopRitualBar
         gameMode={gameMode}
         onChangeMode={handleRequestModeChange}
-        modeChangeDisabled={isShotInProgress(gameState)}
+        modeChangeDisabled={!canChangeGameMode(gameMode, gameState)}
         currentRank={currentRank}
         currentArrowIndex={currentArrowIndex}
         totalArrows={MAX_ARROWS_PER_ROUND}

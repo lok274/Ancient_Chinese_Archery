@@ -38,7 +38,7 @@ export function GameModeSelector({ currentMode, onSelect, onClose }: GameModeSel
       <div className="w-full max-w-3xl m-auto py-2 sm:py-5">
         <p className="text-sm text-amber-300 mb-2">中華傳統射箭 · 初中體驗版</p>
         <h1 id="game-mode-title" className="text-2xl sm:text-3xl font-bold">選擇遊玩模式</h1>
-        <p className="mt-2 sm:mt-3 text-sm text-slate-300 leading-relaxed">先學習再挑戰，或直接練習射箭。兩個模式都是六箭一輪。</p>
+        <p className="mt-2 sm:mt-3 text-sm text-slate-300 leading-relaxed">先學習再挑戰，或直接練習射箭。每輪六箭，完成後才可切換模式。</p>
         <div className="grid sm:grid-cols-2 gap-3 sm:gap-4 mt-4 sm:mt-6">
           {(['learning', 'practice'] as const).map((mode) => {
             const learning = mode === 'learning';
@@ -59,7 +59,7 @@ export function GameModeSelector({ currentMode, onSelect, onClose }: GameModeSel
                 </span>
                 <span className="block mt-2 sm:mt-3 text-xs text-slate-400">{learning ? '保留答題進度，下次不用重答' : '六箭計分 · 可以重玩 · 測驗選答'}</span>
                 <span className="flex items-center gap-2 mt-3 sm:mt-5 text-sm font-bold text-amber-200">
-                  {currentMode === mode ? '繼續本輪' : `進入${GAME_MODE_LABELS[mode]}`}<ArrowRight className="w-4 h-4" />
+                  {currentMode === mode ? '查看本輪成績' : `進入${GAME_MODE_LABELS[mode]}`}<ArrowRight className="w-4 h-4" />
                 </span>
               </button>
             );
@@ -67,8 +67,8 @@ export function GameModeSelector({ currentMode, onSelect, onClose }: GameModeSel
         </div>
         {currentMode && (
           <div className="mt-5 text-sm text-slate-300">
-            <p>切換到另一個模式會重新開始本輪；答題進度會保留。</p>
-            <button type="button" onClick={onClose} className="mt-3 min-h-11 px-4 rounded-lg border border-slate-600 hover:bg-slate-800 cursor-pointer">返回{GAME_MODE_LABELS[currentMode]}</button>
+            <p>本輪已完成。選擇另一個模式會開始新一輪；答題進度會保留。</p>
+            <button type="button" onClick={onClose} className="mt-3 min-h-11 px-4 rounded-lg border border-slate-600 hover:bg-slate-800 cursor-pointer">返回本輪成績</button>
           </div>
         )}
       </div>

@@ -12,3 +12,7 @@ export function canShootInMode(mode: GameMode | null, stagePassed: boolean): boo
 export function isShotInProgress(state: GameState): boolean {
   return ['drawing', 'aiming', 'released', 'flight'].includes(state);
 }
+
+export function canChangeGameMode(mode: GameMode | null, state: GameState): boolean {
+  return mode === null ? state === 'idle' : state === 'round_end';
+}

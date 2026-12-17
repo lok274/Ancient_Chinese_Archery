@@ -136,11 +136,11 @@ export const TopRitualBar: React.FC<TopRitualBarProps> = ({
               onClick={onChangeMode}
               disabled={modeChangeDisabled}
               aria-label="切換遊玩模式"
-              title={modeChangeDisabled ? '完成這一箭後可以切換模式' : '切換遊玩模式'}
+              title={modeChangeDisabled ? '完成本輪六箭並查看結算後，才可切換模式' : '切換遊玩模式'}
               className="flex flex-col items-start justify-center min-w-0 min-h-11 text-left text-cyan-200 hover:text-cyan-100 disabled:text-slate-400 disabled:cursor-not-allowed cursor-pointer"
             >
               <span className="text-sm sm:text-base font-bold tracking-wider text-amber-200 whitespace-nowrap">中華傳統射箭<span className="hidden sm:inline"> · 初中體驗版</span></span>
-              {gameMode && <span className="text-[11px] underline underline-offset-2">{GAME_MODE_LABELS[gameMode]} · 切換</span>}
+              {gameMode && <span className={`text-[11px] whitespace-nowrap ${modeChangeDisabled ? '' : 'underline underline-offset-2'}`}>{GAME_MODE_LABELS[gameMode]} · {modeChangeDisabled ? '本輪鎖定' : '切換'}</span>}
             </button>
           </motion.div>
 
